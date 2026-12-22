@@ -70,7 +70,10 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
 .inv28 button:hover{border-color:var(--slotline)}.inv28 button.sw{background:rgba(201,162,39,.18)}
 .inv28 img{width:30px;height:28px;object-fit:contain;image-rendering:pixelated}.inv28 .ico{transform:none}
 #inv-sw button{min-height:26px}
-.sl.dart{border-style:dashed;position:relative}.sl.qv{position:relative}.sl.dart .dtag{cursor:pointer;text-decoration:underline dotted}.sl .dtag{position:absolute;left:0;right:0;bottom:1px;font:600 9px Inter,sans-serif;color:#f3e2b3;text-align:center;text-shadow:0 1px 1px #000}
+.sl.dart{border-style:dashed;position:relative}.sl.qv{position:relative}.sl.dart .dtag{cursor:pointer;text-decoration:underline dotted}
+.sl.dart .bless{position:absolute;top:1px;right:1px;width:18px;height:16px;overflow:hidden}.sl.dart .bless .ico{display:block;transform:scale(.5);transform-origin:0 0}
+#bpd .ob{flex-direction:column;gap:0}#bpd .ob>span.dn{display:block;font-size:10px;line-height:1.1}
+#bpd .ob[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px;opacity:1!important}.sl .dtag{position:absolute;left:0;right:0;bottom:1px;font:600 9px Inter,sans-serif;color:#f3e2b3;text-align:center;text-shadow:0 1px 1px #000}
 .doll{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(5,52px);gap:6px;padding:10px;border-radius:10px;background:var(--slot2);justify-content:center;margin-bottom:10px}
 .sl.lk{position:relative;border-color:var(--hit)}.sl.lk::after{content:"";position:absolute;right:-5px;top:-5px;width:16px;height:16px;border-radius:50%;background:var(--hit) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z'/%3E%3C/svg%3E") center/11px no-repeat}
 .sl{width:52px;height:52px;border-radius:7px;border:2px solid var(--slotline);background:var(--slot);cursor:pointer;padding:0;display:grid;place-items:center;color:#cbb8aa;font:500 11px Inter,sans-serif}
@@ -527,7 +530,8 @@ function effects(){
 function slotsPaint(){
  const bp=BPRE.test(S.gear.weapon||"");
  $("doll").innerHTML=SLOTS.map(([sl,lab,c,r])=>{const it=item(S.gear[sl]);
-  if(sl==="ammo"&&bp&&!it){const d=bpDart(),di=dartItem(d[0]);return `<button class="sl on dart" data-slot="ammo" data-dart="1" style="grid-column:${c};grid-row:${r}" title="Darts in the blowpipe: ${d[0]} (+${d[1]} ranged str). Click the dart name to change darts; click elsewhere to add a blessing." aria-label="Blowpipe darts: ${d[0]}. Click to change.">${di?icon(di[3]):"Darts"}<span class="dtag">${d[0].replace(" dart","")}</span></button>`}
+  /* blowpipe: the ammo slot always shows the loaded darts; a blessing worn with them shows as a small badge */
+  if(sl==="ammo"&&bp){const d=bpDart(),di=dartItem(d[0]);return `<button class="sl on dart" data-slot="ammo" data-dart="1" style="grid-column:${c};grid-row:${r}" title="Darts in the blowpipe: ${d[0]} (+${d[1]} ranged str)${it?" + "+esc(it[0]):""}. Click the dart name to change darts; click elsewhere to pick darts or a blessing." aria-label="Blowpipe darts: ${d[0]}${it?", with "+esc(it[0]):""}. Click to change.">${di?icon(di[3]):"Darts"}${it?`<span class="bless">${icon(it[3])}</span>`:""}<span class="dtag">${d[0].replace(" dart","")}</span></button>`}
   return `<button class="sl${it?" on":""}${S.locks&&S.locks[sl]?" lk":""}" data-slot="${sl}" style="grid-column:${c};grid-row:${r}" title="${it?esc(it[0]):lab}" aria-label="${lab}: ${it?esc(it[0]):"empty"}">${it?icon(it[3]):lab}</button>`}).join("");
  if(hasQuiver()){const it=item(S.gear.ammo2),use=it&&activeAmmo()===it[0]&&S.gear.ammo!==it[0];
   $("doll").insertAdjacentHTML("beforeend",`<button class="sl${it?" on":""} qv" data-slot="ammo2" style="grid-column:3;grid-row:1" title="${it?esc(it[0])+(use?" (being fired)":" (spare, not used by this weapon)"):"Quiver ammo slot (Dizana's quiver)"}" aria-label="Quiver ammo: ${it?esc(it[0]):"empty"}">${it?icon(it[3]):"Quiver"}${use?'<span class="dtag">in use</span>':""}</button>`)}
@@ -560,7 +564,7 @@ function paint(){
  S.buffs=S.buffs||{};
  $("buffs").innerHTML=BUFFS.map(([k,lab,ic])=>`<button class="ob" data-v="${k}" title="${lab}" aria-label="${lab}" aria-pressed="${!!S.buffs[k]}"><span class="oi"><img src="${IC(ic)}" alt=""></span><span>${lab}</span></button>`).join("");
  /* blowpipe darts as their own icon menu (Ranged tab, blowpipe equipped) */
- {const on=st==="ranged"&&BPRE.test(S.gear.weapon||"");$("bpd-f").classList.toggle("hide",!on);if(on){const cur=bpDart()[0];$("bpd").innerHTML=BPD.map(([n,rs])=>{const di=dartItem(n),own=!BANK.size||[...BANK].some(x=>x===n||x.startsWith(n+" ("));return `<button class="ob" data-v="${n}" title="${n}: +${rs} ranged strength${own?"":" (not in your bank)"}" aria-label="${n}, +${rs} ranged strength" aria-pressed="${n===cur}"${own?"":" style=\"opacity:.45\""}><span class="oi">${di?icon(di[3]):""}</span><span>${n}</span></button>`}).join("");$("bpd-n").textContent=cur.replace(/ dart$/,"")+" (+"+bpDart()[1]+")"}}
+ {const on=st==="ranged"&&BPRE.test(S.gear.weapon||"");$("bpd-f").classList.toggle("hide",!on);if(on){const cur=bpDart()[0];$("bpd").innerHTML=BPD.map(([n,rs])=>{const di=dartItem(n),own=!BANK.size||[...BANK].some(x=>x===n||x.startsWith(n+" ("));return `<button class="ob" data-v="${n}" title="${n}: +${rs} ranged strength${own?"":" (not in your bank)"}" aria-label="${n}, +${rs} ranged strength" aria-pressed="${n===cur}"${own?"":" style=\"opacity:.45\""}><span class="oi">${di?icon(di[3]):""}</span><span class="dn">${n.replace(/ dart$/,"")}</span></button>`}).join("");$("bpd-n").textContent=cur.replace(/ dart$/,"")+" (+"+bpDart()[1]+")"}}
  $("buffs-n").textContent=BUFFS.filter(b=>S.buffs[b[0]]).length?BUFFS.filter(b=>S.buffs[b[0]]).length+" on":"";
  grp("g-spell",SPELLS.map((o,i)=>[i,o[0],o[3]?staffIcon(o[0]):o[0].replace(/ /g,"_")]),S["g-spell"]);
  if(st!=="magic")$("speed").value=wSpeed(st);
