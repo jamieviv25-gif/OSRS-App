@@ -1,0 +1,18 @@
+{
+  "name": "osrs-dps-calculator",
+  "productName": "OSRS DPS Calculator",
+  "version": "1.0.0",
+  "description": "Offline OSRS PvM hub and DPS calculator",
+  "main": "main.js",
+  "author": "OSRS PvM Hub",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack": "node tools/pack.js"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "electron": "45.7.0"
+  }
+}

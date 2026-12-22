@@ -1,0 +1,10 @@
+// Old build vs new build: every option case (off and on) as the page shows it, plus 400 random setups. Any difference is a regression.
+const {open}=require('./lib'),CASES=require('./cases'),H=require('./harness');let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
+(async()=>{const [A,B]=await Promise.all([8790,8791].map(p=>open('http://localhost:'+p+'/index.html')));for(const x of[A,B])await x.p.evaluate(h=>window.__E(h),H);
+ const L=CASES.flatMap(c=>['off','on'].map(s=>({id:c.id+'/'+s,fn:'shown',c:c[s]})));
+ const pool=await A.p.evaluate(()=>__E(`({mon:MONL.filter(r=>r[14]).map(r=>r[0]),melee:ITEMS.filter(r=>r[1]==="weapon"&&wstyle(r)==="melee").map(r=>r[0]),ranged:ITEMS.filter(r=>r[1]==="weapon"&&wstyle(r)==="ranged").map(r=>r[0]),magic:ITEMS.filter(r=>r[1]==="weapon"&&r[9]>5).map(r=>r[0]),ammo:ITEMS.filter(r=>r[1]==="ammo").map(r=>r[0]),spells:SPELLS.map(s=>s[0])})`));
+ for(let i=0;i<400;i++){const st=pick(['melee','ranged','magic']),c={mon:pick(pool.mon),style:st,gear:{weapon:pick(pool[st])},pot:1,pray:5};if(st==='ranged')c.gear.ammo=pick(pool.ammo);if(st==='magic')c.spell=pick(pool.spells);if(rnd()<.3)c.set={slay:true};if(rnd()<.15)c.spec=true;L.push({id:'random '+i,fn:'run',c})}
+ const run=x=>x.p.evaluate(L=>L.map(l=>{try{return JSON.stringify(__E('T.'+l.fn+'('+JSON.stringify(l.c)+')'))}catch(e){return 'ERR '+e.message}}),L);
+ const [a,b]=await Promise.all([run(A),run(B)]);const cl=x=>x.replace(/Avg hit [\d.]+/g,'');/* the strip gained an average hit on 2026-12-19; everything else must match */const bad=L.filter((l,i)=>cl(a[i])!==cl(b[i]));const err=a.filter(x=>/^ERR|"err"/.test(x)).length;
+ console.log(CASES.length+' options, '+L.length+' setups compared, '+bad.length+' differ, '+err+' not runnable in either');for(const l of bad.slice(0,10)){const i=L.indexOf(l);console.log(l.id,a[i].slice(0,300),'|',b[i].slice(0,300))}console.log('page errors',A.errs.length,B.errs.length);
+ await A.b.close();await B.b.close();process.exit(bad.length||B.errs.length?1:0)})().catch(e=>{console.log('FAILED',e);process.exit(2)});

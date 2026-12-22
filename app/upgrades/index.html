@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ironman upgrade path</title>
+<link href="../fonts/fonts.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ee,#140b0c);--panel:light-dark(#ffffff,#1f1314);--ink:light-dark(#1c1416,#f2eaea);--mute:light-dark(#6b5f61,#b3a4a6);
+--line:light-dark(#e3dcda,#3a2a2c);--band:#3a1418;--acc:#d62b24;--field:light-dark(#faf8f7,#170e0f);--ok:light-dark(#2f7d32,#6fd16f);--gold:#f2c94c;
+--slot:light-dark(#4a3b33,#2a1f1b);--slot2:light-dark(#3a2d27,#1d1512);--slotline:light-dark(#6d5a4e,#4b3a31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h2{font-family:Cinzel,Georgia,serif;font-size:16px;line-height:1.1;margin:0 0 8px}
+h3{font-size:13px;margin:12px 0 6px;color:var(--mute);font-weight:600}
+.up-main{height:100%;display:grid;gap:10px;padding:10px;grid-template-columns:260px 320px minmax(0,1fr)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto;min-height:0}
+@media(max-width:1100px){html,body{height:auto}.up-main{height:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.up-c3{grid-column:1/-1}}
+@media(max-width:720px){.up-main{grid-template-columns:minmax(0,1fr)}}
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{border-color:var(--acc)}
+.btn.p{background:var(--band);color:#fff;border-color:var(--band)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.ob{min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);cursor:pointer;font:500 12.5px/1.15 Inter,sans-serif;display:inline-flex;align-items:center;gap:6px;text-align:left}
+.ob:hover{border-color:var(--acc)}
+.ob img{width:24px;height:24px;image-rendering:pixelated;flex:none}
+input[type=search],input[type=number],textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px;width:100%}
+textarea{font-size:13px;min-height:180px;resize:vertical}
+label.ck{display:flex;align-items:center;gap:8px;font-size:14px;min-height:36px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+.sm{font-size:12.5px;color:var(--mute)}
+img,.ico{image-rendering:pixelated}
+.ico{display:inline-block;width:36px;height:32px;background:url(../calc/atlas.png) 0 0 no-repeat;flex:none}
+.up-g{width:40px;height:36px;display:grid;place-items:center;background:var(--slot2);border:1px solid var(--slotline);border-radius:8px;flex:none}
+.up-bank{padding:10px;border-radius:10px;background:var(--field);border:1px solid var(--line);font-size:14px}
+.up-bank b{font:700 22px/1 Cinzel,serif}
+.up-bank .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.up-lv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.up-lv label{display:flex;align-items:center;gap:6px;font-size:13px}
+.up-lv img{width:22px;height:22px}
+.up-lv input{min-height:36px;padding:4px 6px;text-align:center}
+.up-srch{position:relative}
+.up-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0006}
+.up-sug button{display:flex;justify-content:space-between;gap:8px;width:100%;padding:8px 10px;border:0;background:none;color:var(--ink);font:500 14px Inter,sans-serif;text-align:left;cursor:pointer;min-height:38px}
+.up-sug button:hover,.up-sug button.on{background:var(--field)}
+.up-sug small{color:var(--mute)}
+.up-rt{display:grid;gap:6px;margin-top:10px}
+.up-r{border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 10px}
+.up-r .t{display:flex;align-items:center;gap:6px;min-height:32px}
+.up-r .t b{flex:1;font-size:14px}
+.up-r .x{border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer;width:32px;height:32px;border-radius:6px}
+.up-r .x:hover{color:var(--acc);background:var(--panel)}
+.up-r .c{display:flex;align-items:center;gap:6px 10px;margin-top:6px;font-size:12.5px;color:var(--mute);flex-wrap:wrap}
+.up-r .c input{width:58px;min-height:32px;padding:2px 6px;font-size:14px;text-align:center}
+.up-r .kt{color:var(--ink);font-size:13px;font-variant-numeric:tabular-nums;margin-top:4px}
+.up-pick{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.up-pick .sm{flex:1;text-align:right}
+.up-b{display:flex;align-items:center;gap:8px;min-height:36px;padding:2px 6px;border-radius:8px}
+.up-b:hover{background:var(--field)}
+.up-b label{display:flex;align-items:center;gap:8px;flex:1;min-height:32px;cursor:pointer;font-size:14px}
+.up-b .kt{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
+.up-b .go{border:1px solid var(--line);background:none;color:var(--mute);border-radius:7px;min-height:28px;padding:0 8px;font:500 12px Inter,sans-serif;cursor:pointer}
+.up-b .go:hover{color:var(--ink);border-color:var(--acc)}
+@media(max-width:1100px){#u-rt{max-height:440px;overflow:auto}}
+.up-hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.up-hd h2{margin:0;flex:1}
+#u-st{font-size:13px;color:var(--mute);min-height:20px}
+.up-prog{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin:4px 0 8px}
+.up-prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.up-path{display:grid;gap:6px}
+.up-step{display:grid;grid-template-columns:24px 42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--slotline);border-radius:10px;background:var(--slot2);color:#f2eaea}
+.up-step .n{font:700 20px/1 Cinzel,serif;color:var(--gold);text-align:center}
+.up-step b{font-size:14.5px}
+.up-step .d{font-size:12.5px;color:#d9c9c9}
+.up-step .v{text-align:right;font-size:12.5px;color:#d9c9c9;white-space:nowrap}
+.up-step .v b{display:block;font-size:15px;color:var(--gold)}
+.up-step.natural{border-color:#6fd16f88}
+.up-sum{margin:8px 0 4px;padding:8px 10px;border-radius:10px;background:var(--field);border:1px solid var(--line);font-size:13.5px}
+.up-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.up-tbl th{text-align:left;font-weight:600;color:var(--mute);padding:6px;border-bottom:1px solid var(--line);position:sticky;top:-12px;background:var(--panel);white-space:nowrap;z-index:1}
+.up-tbl th button{all:unset;cursor:pointer}
+.up-tbl th button:focus-visible{outline:3px solid var(--acc)}
+.up-tbl th button[aria-pressed=true]{color:var(--ink);text-decoration:underline}
+.up-tbl td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.up-tbl td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.up-tbl tr.ped td:first-child{box-shadow:3px 0 0 var(--gold) inset}
+.up-it{display:flex;align-items:center;gap:8px}
+.up-it .nm{font-weight:600;font-size:13.5px}
+.up-tbl input{width:66px;min-height:30px;padding:2px 6px;font-size:13px;text-align:right}
+.up-tbl input.est{font-style:italic}
+.up-act{display:flex;gap:4px;justify-content:flex-end}
+.up-act button{min-height:30px;padding:0 8px;font-size:12px;border:1px solid var(--line);border-radius:7px;background:var(--field);color:var(--ink);cursor:pointer;white-space:nowrap}
+.up-act button:hover{border-color:var(--acc)}
+.up-chips{display:flex;gap:4px;flex-wrap:wrap}
+.up-chips button{min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--field);color:var(--ink);cursor:pointer;font:500 12.5px Inter,sans-serif}
+.up-chips button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.up-empty{padding:18px 10px;color:var(--mute);font-size:14px;text-align:center}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:16px;width:min(560px,94vw)}
+dialog::backdrop{background:#000a}
+.up-mode{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.up-mode .sm{color:var(--mute)}
+.up-gp{display:flex;align-items:center;gap:6px}
+.up-gp input{width:120px;font:600 15px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-height:36px}
+.up-gp input[aria-invalid=true]{border-color:var(--acc)}
+.up-hid{margin-top:10px;font-size:12.5px;color:var(--mute)}
+.up-hid button{border:0;background:none;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit;padding:2px}
+</style>
+</head>
+<body>
+<div class="up-main">
+<section aria-labelledby="h-acc">
+ <h2 id="h-acc">Your account</h2>
+ <div class="up-bank" id="u-bank"></div>
+ <h3>Combat levels</h3>
+ <div class="up-lv" id="u-lv"></div>
+ <h3>Assumptions</h3>
+ <label class="ck"><input type="checkbox" id="u-slay"> On a slayer task</label>
+ <label class="ck"><input type="checkbox" id="u-dr"> Full defence drain (specs)</label>
+ <label class="ck"><input type="checkbox" id="u-kd"> Kandarin hard diary</label>
+ <p class="sm" style="margin:8px 0 0">A kill is your damage time with the best gear from your bank, plus typical downtime per kill. Potions, prayers and spell are the ones set in the Calculator tab. Boss mechanics and special attacks aren't counted.</p>
+</section>
+
+<section aria-labelledby="h-boss">
+ <h2 id="h-boss">Measured against</h2>
+ <p class="sm" style="margin:0">Tick the bosses you want upgrades for. They all count equally. Times use the best gear from your bank.</p>
+ <div class="up-pick"><input type="search" id="u-bq" placeholder="Find a boss" aria-label="Find a boss"><button class="btn sm" id="u-all">Select all</button><button class="btn sm" id="u-none">Clear all</button><span class="sm" id="u-cnt" aria-live="polite"></span></div>
+ <div class="up-rt" id="u-rt"></div>
+</section>
+
+<section class="up-c3" aria-labelledby="h-path">
+ <div class="up-hd"><h2 id="h-path">Upgrade path</h2><button class="btn p" id="u-run">Find my upgrade path</button></div>
+ <div class="up-mode"><span class="sm">Best value for</span><div class="up-chips" id="u-mode" role="group" aria-label="Best value for"><button data-m="hours" aria-pressed="true">Hours of grinding</button><button data-m="gp" aria-pressed="false">A GP budget</button></div>
+  <label class="up-gp hide" id="u-gpw"><span class="sm">Budget</span><input type="text" id="u-gp" inputmode="decimal" placeholder="e.g. 50m" aria-label="GP budget, for example 50m or 1.2b" autocomplete="off"></label></div>
+ <div id="u-st" aria-live="polite"></div>
+ <div class="up-prog hide" id="u-prog"><i></i></div>
+ <div class="up-path" id="u-path"></div>
+ <div id="u-sum"></div>
+ <div class="up-hd" style="margin-top:14px"><h2 style="font-size:14px">Every upgrade that helps</h2>
+  <div class="up-chips" id="u-flt" role="group" aria-label="Show"><button data-v="all" aria-pressed="true">All</button><button data-v="drop">Monster drops</button><button data-v="known">Known hours</button></div></div>
+ <table class="up-tbl"><thead><tr>
+  <th><button data-s="name">Item</button></th>
+  <th style="text-align:right"><button data-s="saved" title="How much faster your kills get, averaged over the bosses in the middle">Faster kills</button></th>
+  <th style="text-align:right"><button data-s="hours" id="u-th-h">Hours to get</button></th>
+  <th style="text-align:right"><button data-s="pay" aria-pressed="true" id="u-th-p" title="Hours of grinding for each 1% faster kills: lower is a better use of your time">Hours per 1%</button></th>
+  <th>Where from</th><th></th></tr></thead>
+  <tbody id="u-body"></tbody></table>
+ <div class="up-hid" id="u-hid"></div>
+</section>
+</div>
+
+<dialog id="u-bdlg" aria-labelledby="u-bdlg-h">
+ <h2 id="u-bdlg-h">Load your bank</h2>
+ <p class="sm" style="margin:0 0 8px">In RuneLite, turn on the <b>Bank Memory</b> plugin and open your bank once. In the Bank Memory side panel, right-click your bank and choose <b>Copy item data to clipboard</b>, then paste it here. You can also type item names, one per line. Gear you're wearing isn't in the bank, so add it by name.</p>
+ <textarea id="u-btxt" placeholder="Item id&#9;Item name&#9;Item quantity" aria-label="Bank export"></textarea>
+ <div id="u-bmsg" class="sm" style="min-height:20px;margin:6px 0" aria-live="polite"></div>
+ <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="u-bclr">Forget my bank</button><button class="btn" id="u-bx">Cancel</button><button class="btn p" id="u-bok">Use this bank</button></div>
+</dialog>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const F=Math.floor;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem("iup:"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("iup:"+k,JSON.stringify(v))}catch(e){}}};
+const IC=f=>"../calc/icons/"+f+".png";
+const U=Object.assign({routine:[],lv:{atk:99,str:99,rng:99,mag:99},lvSet:false,picks:null,slay:false,dr:false,kd:true,hours:{},hidden:[],flt:"all",sort:"pay",mode:"hours",gp:0},LS.get("state",{}));
+const saveU=()=>LS.set("state",U);
+
+/* ---------- engine: the hub's calculator, through its bridge (window.parent.HUB.calc()) ---------- */
+let CAB=null,G=null,DROPS={};
+const E=n=>G(n);
+const fmtT=t=>{if(!isFinite(t))return "never";if(t>=3600){const m=Math.round(t/60);return F(m/60)+"h "+String(m%60).padStart(2,"0")+"m"}if(t>=59.95){const r=Math.round(t);return F(r/60)+"m "+String(r%60).padStart(2,"0")+"s"}return t.toFixed(1)+"s"};
+const fmtH=h=>h==null||!isFinite(h)?"?":h<0.95?Math.max(1,Math.round(h*60))+" min":h<10?h.toFixed(1)+" h":Math.round(h).toLocaleString()+" h";
+/* ---------- GP budget mode: rank by kill time saved per GP, within a budget ---------- */
+const GPM=()=>U.mode==="gp";
+/* "50m", "750k", "1.2b", "20,000,000" -> gp; null if it isn't a number */
+function parseGp(t){t=String(t).trim().toLowerCase().replace(/[,\s_]/g,"").replace(/gp$/,"");const m=/^(\d*\.?\d+)([kmb]?)$/.exec(t);if(!m)return null;return Math.round(+m[1]*{"":1,k:1e3,m:1e6,b:1e9}[m[2]])}
+const fmtGp=v=>v==null||!isFinite(v)?"?":v<=0?"free":v>=1e9?+(v/1e9).toFixed(2)+"B":v>=1e6?+(v/1e6).toFixed(v>=1e8?0:1)+"M":v>=1e3?Math.round(v/1e3)+"K":Math.round(v)+" gp";
+const fmtR=x=>{const d=1/x;return "1/"+(d>=100?Math.round(d).toLocaleString():+d.toFixed(1))};
+
+/* Drop sources that aren't monsters: seconds per "kill" (one chest), or the routine group whose kill it is. */
+const SRCSEC={"Chest (Barrows)":150},SRCGRP={"Chest (Barrows)":"Barrows"};
+/* Bosses fought together: one "kill" is all of them. [members, default downtime s] */
+const GROUPS={"Barrows":[["Ahrim the Blighted","Dharok the Wretched","Guthan the Infested","Karil the Tainted","Torag the Corrupted","Verac the Defiled"],60],
+ "Moons of Peril":[["Blue Moon","Eclipse Moon","Blood Moon"],120],"Royal Titans":[["Branda the Fire Queen","Eldric the Ice King"],40],"Grotesque Guardians":[["Dusk","Dawn"],40],"Dagannoth Kings":[["Dagannoth Rex","Dagannoth Prime","Dagannoth Supreme"],40]};
+/* only one of these is worth getting */
+const SAMEAS={"Imbued Guthix cape":1,"Imbued Zamorak cape":1};
+const LABEL={"Imbued Saradomin cape":"Imbued god cape"};
+/* Hours for gear that isn't a monster drop. Rough estimates for a typical account; anyone can type their own. */
+const EST={"Fire cape":[1.5,"TzHaar Fight Cave"],"Fighter torso":[3,"Barbarian Assault"],"Imbued Saradomin cape":[1.5,"Mage Arena II"],"Imbued Guthix cape":[1.5,"Mage Arena II"],"Imbued Zamorak cape":[1.5,"Mage Arena II"],
+ "Ava's assembler":[2,"Dragon Slayer II, then Vorkath's head"],"Amulet of fury":[4,"Onyx from the TzHaar gem store, then Crafting"],"Barrows gloves":[15,"Recipe for Disaster"],
+ "Void knight top":[6,"Pest Control (250 points)"],"Void knight robe":[6,"Pest Control (250 points)"],"Void knight gloves":[3.5,"Pest Control (150 points)"],"Void ranger helm":[4.5,"Pest Control (200 points)"],"Void mage helm":[4.5,"Pest Control (200 points)"],"Void melee helm":[4.5,"Pest Control (200 points)"],
+ "Elite void top":[4.5,"Pest Control (200 points) + Western Provinces hard diary"],"Elite void robe":[4.5,"Pest Control (200 points) + Western Provinces hard diary"],
+ "Obsidian helmet":[1,"TzHaar shops (tokkul)"],"Obsidian platebody":[2,"TzHaar shops (tokkul)"],"Obsidian platelegs":[2,"TzHaar shops (tokkul)"],
+ "Dragon defender":[1.5,"Warriors' Guild cyclopes"],"Book of the dead":[3,"A Kingdom Divided"],"Mage's book":[1,"Mage Training Arena"],"Infinity boots":[3,"Mage Training Arena"],
+ "Crystal helm (Active)":[12,"The Gauntlet (crystal armour seed) + Singing bowl"],"Crystal body (Active)":[12,"The Gauntlet (crystal armour seed) + Singing bowl"],"Crystal legs (Active)":[12,"The Gauntlet (crystal armour seed) + Singing bowl"],
+ "Bow of faerdhinen (c)":[40,"Corrupted Gauntlet (enhanced weapon seed)"],"Blade of saeldor (c)":[40,"Corrupted Gauntlet (enhanced weapon seed)"],
+ "Salve amulet(ei)":[3,"Haunted Mine + Nightmare Zone imbue"],"Slayer helmet (i)":[3,"Slayer reward points + imbue"],"Archers ring (i)":[4,"Dagannoth Supreme + imbue"],"Seers ring (i)":[4,"Dagannoth Prime + imbue"]};
+/* Sets that only help as a whole: tested together and listed as one upgrade. */
+const BUNDLES=[["Elite void (ranged)",["Void ranger helm","Elite void top","Elite void robe","Void knight gloves"]],["Elite void (magic)",["Void mage helm","Elite void top","Elite void robe","Void knight gloves"]],["Void (melee)",["Void melee helm","Void knight top","Void knight robe","Void knight gloves"]],
+ ["Crystal armour",["Crystal helm (Active)","Crystal body (Active)","Crystal legs (Active)"]],["Inquisitor's armour",["Inquisitor's great helm","Inquisitor's hauberk","Inquisitor's plateskirt"]],["Obsidian armour",["Obsidian helmet","Obsidian platebody","Obsidian platelegs"]],["Oathplate armour",["Oathplate helm","Oathplate chest","Oathplate legs"]]];
+const SETPART=new Set(BUNDLES.flatMap(b=>b[1]).filter(n=>/void|Crystal (helm|body|legs)|Obsidian/.test(n)));
+
+/* Ticked until the player picks their own (equal weight). */
+const BENCH=["Vorkath","Zulrah","Alchemical Hydra","Cerberus","General Graardor","Kree'arra","Vardorvis","Duke Sucellus","The Leviathan","The Whisperer","Araxxor","Phantom Muspah","Tormented Demon","Tombs of Amascut","Chambers of Xeric"];
+/* every boss and raid the calculator lists; bosses fought together are one entry. The Gauntlet is left out: you can't bring your own gear. */
+let ALLB=null,ROUTL=null;
+function allBosses(){if(ALLB)return ALLB;const RAIDS=E("RAIDS"),RO=E("RAIDOF"),MG=E("MG"),gB=E("gBoss"),inG=new Set(Object.values(GROUPS).flatMap(g=>g[0])),az=(a,b)=>a.replace(/^The /,"").localeCompare(b.replace(/^The /,""));
+ const one=[...MG.keys()].filter(n=>!RO[n]&&!inG.has(n)&&!/Hunllef/.test(n)&&(gB(n)||BENCH.includes(n)));
+ return ALLB=[["Raids and long fights",Object.keys(RAIDS).sort(az)],["Bosses",one.concat(Object.keys(GROUPS)).sort(az)]].map(([t,L])=>[t,L.filter(n=>entryForms(n).length)])}
+const picks=()=>U.picks||BENCH;
+const ROUT=()=>{if(ROUTL)return ROUTL;const p=new Set(picks());return ROUTL=allBosses().flatMap(s=>s[1]).filter(n=>p.has(n)).map(n=>({n,h:1}))};
+const CANT=1e6; /* seconds: no damage with this gear */
+/* Default downtime per kill (banking, walking, spawns), seconds. A raid counts as one kill. */
+const isRaid=n=>!!E("RAIDS")[n]||!!GROUPS[n];
+const defDown=n=>GROUPS[n]?GROUPS[n][1]:E("RAIDS")[n]?900:E("gBoss")(n)?40:5;
+
+/* Set the target without repainting the calculator (pickMon repaints, too slow in a loop). */
+function setMon(n){const S=E("S"),r=E("MONL").find(x=>x[0]===n);if(!r)return false;const a=r[13].split(",");
+ S.monName=r[0];S.monStats={cb:r[1],hp:r[2],def:r[3],mag:r[4],matk:r[5],stab:r[6],slash:r[7],crush:r[8],mdef:r[9],rl:r[10],rs:r[11],rh:r[12],undead:a.includes("undead"),attrs:r[13],floor:E("drainRule")(r[0]),floorLvl:E("drainLvl")(r[0]),big:!!r[14],size:r[15]||1,weak:r[16]||"",weakp:r[17]||0,flat:r[18]||0};return true}
+
+/* forms of a routine entry with HP; a raid is all its rooms (the first boss of each pick-one-of-two room) */
+function entryForms(n){
+ const RAIDS=E("RAIDS"),MG=E("MG"),bossForms=E("bossForms");
+ if(GROUPS[n])return GROUPS[n][0].filter(x=>MG.has(x)).flatMap(b=>bossForms(b));
+ if(E("RUNS")[n]){const N=new Map();for(const w of E("runWaves")(n,false))for(const [b,c] of w)N.set(b,(N.get(b)||0)+c);return [...N].filter(([b])=>MG.has(b)).flatMap(([b,c])=>bossForms(b).map(f=>({...f,hp:f.hp*c})))}
+ if(RAIDS[n]){const skip=new Set();for(const [a,b] of E("RAIDCH")[n]||[])skip.add(b);return RAIDS[n].filter(x=>MG.has(x)&&!skip.has(x)).flatMap(b=>bossForms(b))}
+ return MG.has(n)?bossForms(n):[]}
+
+let SB=null,S_CALC=null,SIG="";
+/* Caches keyed by a signature of the bank + settings, so nothing is recomputed until one of them changes. */
+const CACHE=new Map(),TC=new Map(),POOLC=new Map();
+function hashS(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+/* potions, prayers and spell as set in the calculator, fixed for one batch of work */
+let BO={};const boNow=()=>{const s=S_CALC||E("S");return structuredClone({pot:s.pot,pray:s.pray,spell:s["g-spell"]})};
+function sigNow(){return hashS([...E("BANK")].sort().join("\n")+JSON.stringify([U.lv,BO.pot,BO.pray,BO.spell,U.slay,U.dr,U.kd,(S_CALC||E("S")).toaLvl]))}
+function capMaps(){for(const m of [CACHE,TC])if(m.size>60000)m.clear();if(POOLC.size>40)POOLC.clear()}
+function baseState(){
+ const s=structuredClone(S_CALC);
+ Object.assign(s,{"lv-atk":U.lv.atk,"lv-str":U.lv.str,"lv-rng":U.lv.rng,"lv-mag":U.lv.mag,pot:{...BO.pot},pray:{...BO.pray},slay:!!U.slay,kdiary:U.kd!==false,buffs:{},thrall:"0",locks:{},dr:{},drMax:false,gearBy:{},kitBy:{},spdOv:{},bpDart:null});
+ return s}
+/* Start a batch of work: remember the calculator's own state, and the settings to test with. */
+function begin(){S_CALC=structuredClone(E("S"));BO=boNow();SB=baseState();SIG=sigNow()}
+/* Hand the page back to the browser every ~12 ms so the hub stays smooth. The calculator's own state is put back while we wait (it may be on screen), and picked up again afterwards in case the player changed it. */
+let lastY=0;
+async function tick(force){if(!force&&performance.now()-lastY<12)return;
+ Object.assign(E("S"),structuredClone(S_CALC));await new Promise(r=>setTimeout(r,0));S_CALC=structuredClone(E("S"));lastY=performance.now()}
+function end(){Object.assign(E("S"),structuredClone(S_CALC))}
+function prep(form,st){const S=E("S");Object.assign(S,structuredClone(SB));setMon(form);S.style=st;S.gear={};if(U.dr)S.dr=E("maxDrSet")();return S}
+/* Owned gear worth trying for a style: every weapon of that style, the best ammo of each kind, and per slot the 8 best by the style's stats plus gear with special effects. Much faster than trying the whole bank. */
+const SPECIAL=/Salve|Slayer helmet|Black mask|void|Dragon hunter|Dragonbane|Arclight|Emberlight|Keris|Silverlight|Darklight|bolts \(e\)|blessing|Rada|quiver|Dizana|Scorching|claws|Tonalztics|Crystal|faerdhinen|Inquisitor|Obsidian|Tzhaar|Toktz|Berserker necklace|Dharok|Moon|Oathplate|Viggora|Craw|Ursine|Webweaver|Accursed|Thammaron|Twinflame|Purging|Ayak|Tumeken|Wilderness|Revenant|Amulet of avarice|damned|Elidinis|Masori|Zaryte|Barronite|Leaf-bladed|Ancient sceptre|Smoke battlestaff|Charged ice|Ahrim|Karil|Torag|Verac|Guthan|Blood fury|Tormented|Nightmare|Volatile|Eldritch|Harmonised/i;
+const AMK=n=>/blessing/i.test(n)?"bless":/ascension/i.test(n)?"asc":/bolts \(e\)/i.test(n)?"boltE":/bolt rack/i.test(n)?"rack":/kebbit/i.test(n)?"keb":/atlatl/i.test(n)?"atl":/javelin/i.test(n)?"jav":/bolt/i.test(n)?"bolt":/arrow/i.test(n)?"arrow":/dart/i.test(n)?"dart":"other";
+function poolFor(st){const k=SIG+"|"+st;if(POOLC.has(k))return POOLC.get(k);
+ const ITEMS=E("ITEMS"),BANK=E("BANK"),wstyle=E("wstyle"),by={};
+ for(const r of ITEMS)if(BANK.has(r[0]))(by[r[1]]=by[r[1]]||[]).push(r);
+ const out=[];for(const sl in by){const L=by[sl];
+  if(sl==="weapon"){for(const r of L)if(wstyle(r)===st||(st==="magic"&&r[9]>0))out.push(r);continue}
+  if(sl==="ammo"){/* the 3 best of each kind (arrows, bolts, darts...), plus every blessing and enchanted bolt */
+   const c={};L.map(r=>[r,slotScore(r,"ranged")]).sort((a,b)=>b[1]-a[1]).forEach(([r])=>{const k=AMK(r[0]);c[k]=(c[k]||0)+1;if(k==="bless"||k==="boltE"||k==="asc"||c[k]<=3)out.push(r)});continue}
+  L.map(r=>[r,slotScore(r,st)]).sort((a,b)=>b[1]-a[1]).forEach(([r],i)=>{if(i<8||SPECIAL.test(r[0]))out.push(r)})}
+ POOLC.set(k,out);return out}
+function bestDps(form,st,extra){const S=prep(form,st);const pool=poolFor(st);let dps=0;
+ try{E("bestFromBank")(extra&&extra.length?pool.concat(extra):pool);dps=E("compute")().dps||0}catch(e){console.error(e)}return {S,dps}}
+/* best DPS for one form and style from the bank as it is now */
+const cached=(form,st)=>CACHE.has(SIG+"|"+form+"|"+st);
+function best(form,st){
+ const k=SIG+"|"+form+"|"+st;if(CACHE.has(k))return CACHE.get(k);
+ const {S,dps}=bestDps(form,st);
+ const v={dps,snap:{gear:structuredClone(S.gear),"m-type":S["m-type"],"g-spell":S["g-spell"],speed:structuredClone(S.speed),"r-ammo":S["r-ammo"]}};
+ CACHE.set(k,v);return v}
+/* fill the cache for every form of these bosses, a little at a time */
+async function warm(names,tok){for(const n of names){const t=SRCGRP[n]&&ROUT().some(r=>r.n===SRCGRP[n])?SRCGRP[n]:n;
+ for(const fm of entryForms(t))for(const st of STY){if(tok!=null&&tok!==RUN)return false;if(!cached(fm.form,st)){best(fm.form,st);await tick()}}}return true}
+const STY=["melee","ranged","magic"];
+/* damage seconds for a list of forms, fastest style per form; dd = per-form {style: dps} */
+const dmgTime=(forms,dd)=>forms.reduce((a,fm,i)=>a+fm.hp/Math.max(1e-9,...STY.map(s=>dd[i][s])),0);
+const baseDD=forms=>forms.map(fm=>{const o={};for(const s of STY)o[s]=best(fm.form,s).dps;return o});
+function killTime(n,down){if(SRCGRP[n]&&ROUT().some(r=>r.n===SRCGRP[n]))return killTime(SRCGRP[n],routineDown(SRCGRP[n]));if(SRCSEC[n])return SRCSEC[n];const fs=entryForms(n);if(!fs.length)return null;return dmgTime(fs,baseDD(fs))+(down??defDown(n))}
+
+/* ---------- hours to get an item ---------- */
+const ownedLike=n=>E("BANK").has(n)||E("ownedLike")(n);
+const routineDown=n=>{const r=ROUT().find(x=>x.n===n);return r&&r.d!=null?r.d:null};
+const srcOk=n=>!!SRCSEC[n]||E("MG").has(n)||!!GROUPS[n];
+function hoursFor(n){
+ if(U.hours[n]!=null)return {h:+U.hours[n],how:"your number",kind:"own"};
+ if(E("canCraft")(n))return {h:0.1,how:"Craft it from items in your bank",kind:"craft"};
+ const u=E("UPG")[n];
+ if(u&&u[3]&&u[3].length&&u[3].every(x=>!x[0]||srcOk(x[0]))){let h=0;const parts=[];
+  for(const [b,k,dn] of u[3]){if(!b){h+=k;parts.push(k+"h "+dn);continue}const kt=killTime(b,routineDown(b)??dn);h+=k*kt/3600;parts.push(`${b}: ${k.toLocaleString()} kills × ${fmtT(kt)}`)}
+  const src=u[3].filter(x=>x[0]).map(x=>x[0]);
+  return {h,how:u[1],detail:parts.join("; "),kind:"drop",src,kills:src.length===1?u[3].find(x=>x[0])[1]:null}}
+ const d=(DROPS[n]||[]).filter(([s])=>srcOk(s)).slice(0,4);
+ if(d.length){let bh=Infinity,bs=null;
+  for(const [s,r] of d){const kt=killTime(s,routineDown(s));if(!kt)continue;const h=kt/r/3600;if(h<bh){bh=h;bs=[s,r,kt]}}
+  if(bs)return {h:bh,how:`${bs[0]} (${fmtR(bs[1])})`,detail:`${fmtR(bs[1])} drop × your ${fmtT(bs[2])} per kill`,kind:"drop",src:[bs[0]],kills:1/bs[1]}}
+ if(EST[n])return {h:EST[n][0],how:EST[n][1],kind:"est"};
+ if(u)return {h:u[0],how:u[1],kind:"est"};
+ return {h:null,how:"",kind:"unknown"}}
+function prereqs(n){const u=E("UPG")[n];return u&&u[2]?u[2].split("|").filter(p=>!ownedLike(p)):[]}
+function candHours(c){
+ if(U.hours[c.key]!=null)return {h:+U.hours[c.key],how:"your number",kind:"own",src:[]};
+ let h=0,unknown=false,est=false;const how=[],det=[],src=[];let kills=null;
+ const need=c.items.filter(n=>!ownedLike(n));
+ for(const n of need){const o=hoursFor(n);if(o.h==null){unknown=true;continue}h+=o.h;if(o.kind==="est")est=true;how.push(o.how);if(o.detail)det.push(o.detail);if(o.src)src.push(...o.src);if(need.length===1)kills=o.kills;
+  for(const p of prereqs(n)){const q=hoursFor(p);if(q.h!=null)h+=q.h;det.push("needs "+p+" too")}}
+ const one=need.length===1?hoursFor(need[0]):null;
+ return {h:unknown?null:h,how:[...new Set(how)].join("; "),detail:det.join("; "),est,kind:one?one.kind:est?"est":"drop",src:[...new Set(src)],kills}}
+
+/* GP to buy what you're missing of a candidate at Grand Exchange prices (from the item data). Something you can craft from your bank is free; null if any missing part can't be bought. */
+function priceOf(c){const item=E("item"),cc=E("canCraft");let t=0;
+ for(const n of c.items){if(ownedLike(n)||cc(n))continue;const r=item(n);if(!r||!r[4])return null;t+=r[4];
+  for(const q of prereqs(n)){const z=item(q);if(z&&z[4])t+=z[4]}}
+ return t}
+/* ---------- candidates ---------- */
+const SKIPN=/ \(s\)$| max (cape|hood)|^Sanguine |^Twisted ancestral|^Echo |^Corrupted |\(Leagues|\(Echo|^Avernic treads \(|^V's helm/;
+const SKIPV=/\((Broken|Inactive|Uncharged|Empty|Used|Locked|Deadman|PvM Arena|Pete Kayer|unobtainable|Trailblazer|Last Man Standing|beta|Nightmare Zone|Soul Wars|Amlodd|Cadarn|Crwys|Hefin|Iorwerth|Ithell|Meilyr|Trahaearn|or|g|t|cr|bh|l|deadman|Fully charged|Partially charged)\)/i;
+function slotScore(r,st){const S=E("S"),o=S.style;S.style=st;const v=E("score")(r);S.style=o;return v}
+function candidates(styles){
+ const item=E("item"),ITEMS=E("ITEMS"),cos=E("cosmetic"),upgStyles=E("upgStyles"),BANK=E("BANK"),BANKEX=E("BANKEX");
+ const hid=new Set(U.hidden),out=new Map();
+ const add=(key0,items)=>{if(items.length===1&&(SAMEAS[items[0]]||item(items[0]+" (Undamaged)")))return;const key=LABEL[key0]||key0;if(hid.has(key)||out.has(key))return;if(!items.every(n=>item(n)))return;if(items.every(n=>ownedLike(n)||BANKEX.has(n)))return;if(GPM()){const p=priceOf({items});if(p==null||p>U.gp)return}
+  if(items.length===1&&!upgStyles(item(items[0])).some(s=>styles.includes(s)))return;out.set(key,{key,items})};
+ for(const n in E("UPG"))add(n,[n]);
+ for(const n in E("CRAFT"))if(E("canCraft")(n))add(n,[n]);
+ for(const [k,L] of BUNDLES)add(k,L);
+ const by={};for(const r of ITEMS){if(cos(r)||SKIPV.test(r[0])||SKIPN.test(r[0])||SETPART.has(r[0]))continue;(by[r[1]]=by[r[1]]||[]).push(r)}
+ for(const st of styles)for(const sl in by){
+  const L=by[sl].filter(r=>sl!=="weapon"||upgStyles(r).includes(st));
+  const own=Math.max(0,...L.filter(r=>BANK.has(r[0])).map(r=>slotScore(r,st)));
+  L.filter(r=>!ownedLike(r[0])&&(!GPM()||r[4]>0&&r[4]<=U.gp)&&slotScore(r,st)>own+0.5).sort((a,b)=>slotScore(b,st)-slotScore(a,st)).slice(0,sl==="weapon"?14:8).forEach(r=>add(r[0],[r[0]]))}
+ return [...out.values()]}
+
+/* Kill times at each routine boss if you had these items. Armour is first swapped into the current best set: if that doesn't help, re-picking the rest won't either (sets are always re-picked). Results are cached per bank + settings. */
+async function testCand(c,R,tok){
+ const item=E("item"),upgStyles=E("upgStyles"),BANK=E("BANK");
+ const sts=new Set();for(const n of c.items)for(const s of upgStyles(item(n)))sts.add(s);
+ const isW=c.items.some(n=>item(n)[1]==="weapon"),multi=c.items.length>1;
+ const add=[...new Set(c.items.concat(prereqs(c.items[0])))].filter(n=>item(n)&&!BANK.has(n)),extra=add.map(item);
+ const out=[];
+ for(const e of R){const nb=e.dd.map(d=>({...d}));let any=false;
+  for(let j=0;j<e.forms.length;j++){const fm=e.forms[j],top=Math.max(...STY.map(x=>e.dd[j][x]));for(const st of sts){
+   if(!isW&&e.dd[j][st]<top*0.8)continue; /* armour can't make a style that's 20% behind the fastest */
+   const k=SIG+"|"+c.key+"|"+fm.form+"|"+st;let v=TC.get(k);
+   if(v===undefined){v=-1;let quickNo=false;
+    if(isW&&!multi){/* weapon: try it with your current best armour for this style, re-picking only ammo, shield and attack type; if it helps, re-pick everything around it */
+     const b=best(fm.form,st);const S=prep(fm.form,st);Object.assign(S,structuredClone(b.snap));E("wield")(item(c.items[0]));
+     S.locks={weapon:true};for(const sl in S.gear)if(sl!=="ammo"&&sl!=="shield"&&sl!=="weapon"&&S.gear[sl])S.locks[sl]=true;
+     let q=0;for(const n of add)BANK.add(n);try{E("bestFromBank")(poolFor(st).concat(extra));q=E("compute")().dps||0}catch(err){}finally{for(const n of add)BANK.delete(n);S.locks={}}
+     if(!(q>b.dps*1.0005))quickNo=true;else v=q}
+    if(!isW&&!multi){const b=best(fm.form,st);const S=prep(fm.form,st);Object.assign(S,structuredClone(b.snap));
+     const r=item(c.items[0]),w=item(S.gear.weapon);if(r[1]==="shield"&&w&&w[2])quickNo=true;else{S.gear[r[1]]=c.items[0];
+     let q=0;try{q=E("compute")().dps}catch(err){}
+     /* armour: the swap result is used as is (re-picking the other slots rarely adds anything and costs a lot) */
+     if(q>b.dps*1.0005)v=q;quickNo=true}}
+    if(!quickNo){for(const n of add)BANK.add(n);try{v=Math.max(v,bestDps(fm.form,st,extra).dps)}finally{for(const n of add)BANK.delete(n)}}
+    TC.set(k,v);await tick();if(tok!==RUN)return null}
+   if(v>=0){any=true;nb[j][st]=Math.max(nb[j][st],v)}}}
+  out.push({n:e.n,t0:e.t0,t1:any?dmgTime(e.forms,nb)+e.down:e.t0})}
+ return out}
+
+/* ---------- run ---------- */
+let RES=null,PATH=[],RUN=0,STALE=false,BASE=null,TOT=0,LASTN=0;
+function prog(p){$("u-prog").classList.toggle("hide",p==null);if(p!=null)$("u-prog").firstChild.style.width=(p*100).toFixed(1)+"%"}
+const setSt=t=>{$("u-st").textContent=t};
+function routineNow(){
+ return ROUT().filter(r=>r.h>0&&entryForms(r.n).length).map(r=>{const forms=entryForms(r.n),down=r.d??defDown(r.n),dd=baseDD(forms);return {n:r.n,h:r.h,forms,dd,down,t0:dmgTime(forms,dd)+down}})}
+/* hours a week saved: weekly hours at each boss × the share of each kill saved */
+const weekly=(R,res)=>res.reduce((a,x,i)=>a+R[i].h*(1-x.t1/x.t0),0);
+function score(row,R){
+ row.wk=weekly(R,row.res);row.frac=TOT?row.wk/TOT:0;
+ row.pay=GPM()?(row.gp!=null&&row.wk>1e-6?row.gp/row.frac:Infinity):row.h!=null&&row.wk>1e-6?row.h/row.frac:Infinity;
+ row.natural=null;
+ return row}
+
+const inSig=()=>hashS(SIG+JSON.stringify([ROUT().map(r=>r.n),GPM()?{gp:U.gp}:U.hours,U.hidden]));
+const resKey=()=>GPM()?"resgp":"res";
+function saveRes(st){LS.set(resKey(),{sig:inSig(),RES,PATH,BASE,TOT,st,bench:1,gp:GPM()?U.gp:undefined})}
+/* show the last result worked out for this mode (and budget) */
+function loadSaved(){const sv=LS.get(resKey(),null),fix=r=>{if(r.pay==null)r.pay=Infinity;return r};RES=null;PATH=[];STALE=false;
+ if(sv&&sv.RES&&sv.bench&&(!GPM()||sv.gp===U.gp)){RES=sv.RES.map(fix);PATH=(sv.PATH||[]).map(fix);BASE=sv.BASE;TOT=sv.TOT;STALE=sv.sig!==inSig();setSt(STALE?"Your bank or settings changed since this was worked out. Press Find my upgrade path to update.":sv.st)}
+ else setSt(!E("BANK").size?"":GPM()&&!U.gp?"Type your budget above, then press Find my upgrade path.":GPM()?`Press Find my upgrade path to find the best buys for ${fmtGp(U.gp)}.`:"Press Find my upgrade path when you're ready. It runs in the background, so you can keep using the hub.")}
+/* Next buy within what's left of the budget. Picking only by GP per 1% can spend the budget on small cheap upgrades and leave no room for a big one,
+   so each choice is scored as its own gain plus the best-value buys that would still fit after it (gear for the same slot isn't counted twice). */
+function slotsOf(r){const item=E("item"),us=E("upgStyles");return r.items.filter(n=>!ownedLike(n)).map(n=>{const x=item(n);return !x?n:x[1]==="weapon"?"weapon:"+us(x).join(","):x[1]})}
+function pickGp(rows,left){
+ const A=[...rows.values()].filter(r=>r.gp!=null&&r.gp<=left&&r.wk>1e-6).sort((a,b)=>a.pay-b.pay);if(!A.length)return null;
+ const sl=new Map(A.map(r=>[r,slotsOf(r)]));
+ const fill=(rem,used,skip)=>{let v=0;const u=new Set(used);for(const r of A){if(r===skip||r.gp>rem||sl.get(r).some(x=>u.has(x)))continue;v+=r.frac;rem-=r.gp;sl.get(r).forEach(x=>u.add(x))}return v};
+ let best=null,bv=-1;for(const r of A){const v=r.frac+fill(left-r.gp,sl.get(r),r);if(v>bv+1e-9){bv=v;best=r}}
+ return best}
+async function run(){
+ const tok=++RUN;STALE=false;
+ if(!CAB){setSt("Loading the calculator…");return}
+ if(!E("BANK").size){setSt("Load your bank first (left), so I know what you own.");RES=null;PATH=[];paintRes();return}
+ if(!ROUT().length){setSt("Tick at least one boss in the middle first.");RES=null;PATH=[];paintRes();return}
+ if(GPM()&&!(U.gp>0)){setSt("Type your GP budget first (next to A GP budget), for example 50m.");$("u-gp").focus();return}
+ $("u-run").textContent="Stop";
+ begin();capMaps();const added=[];let done=false;
+ try{
+  prog(0);setSt("Working out your best gear at each boss…");
+  if(!await warm(ROUT().map(r=>r.n),tok))return;
+  let R=routineNow().filter(e=>e.t0<CANT);if(!R.length){setSt("Your bank has no gear that can hurt the bosses you ticked.");RES=null;PATH=[];paintRes();return}
+  const fights=new Set(R.map(e=>e.n));BASE=R.map(e=>({n:e.n,t0:e.t0,h:e.h}));TOT=R.reduce((a,e)=>a+e.h,0);
+  /* styles worth testing: any style within 35% of the fastest somewhere in the routine */
+  const styles=new Set();for(const e of R)e.forms.forEach((fm,i)=>{const m=Math.max(...STY.map(s=>e.dd[i][s]));for(const s of STY)if(e.dd[i][s]>=m*0.74)styles.add(s)});
+  let C=candidates([...styles]);LASTN=C.length;
+  const rows=new Map(),HRS=new Map();PATH=[];RES=[];
+  /* hours to get an item, once it's known to help: time the bosses that drop it first */
+  const srcNames=c=>{const L=[];for(const n of c.items.concat(prereqs(c.items[0]))){const u=E("UPG")[n];if(u&&u[3])for(const x of u[3])if(x[0])L.push(x[0]);for(const [sn] of (DROPS[n]||[]).filter(([sn])=>srcOk(sn)).slice(0,4))L.push(sn)}return L.filter(x=>!SRCSEC[x]||SRCGRP[x])};
+  const gpm=GPM();let left=U.gp;
+  for(let step=0;step<(gpm?10:6);step++){
+   /* later steps re-check the 16 fastest to pay back and the 12 biggest savers, with the earlier picks owned */
+   const list=step===0?C:(()=>{const L=C.filter(c=>rows.has(c.key)&&(!gpm||rows.get(c.key).gp<=left)),g=c=>rows.get(c.key);return [...new Set([...L.slice().sort((x,y)=>g(x).pay-g(y).pay).slice(0,16),...L.slice().sort((x,y)=>g(y).wk-g(x).wk).slice(0,12)])]})();
+   if(step){const keep=new Set(list.map(c=>c.key));for(const k of [...rows.keys()])if(!keep.has(k))rows.delete(k)}
+   for(let i=0;i<list.length;i++){const c=list[i];
+    setSt(step?`Step ${step+1} of the path: re-checking ${list.length} upgrades with ${PATH.map(p=>p.key).join(", ")} owned…`:`Testing ${i+1} of ${list.length}: ${c.key}…`);
+    prog(step?Math.min(1,0.6+0.065*step+0.065*i/list.length):0.6*i/list.length);
+    const res=await testCand(c,R,tok);if(!res||tok!==RUN)return;
+    if(!(weekly(R,res)>1e-6)){rows.delete(c.key);continue}
+    if(!HRS.has(c.key)){if(gpm){const g=priceOf(c),cr=c.items.some(n=>!ownedLike(n)&&E("canCraft")(n));HRS.set(c.key,{h:null,gp:g,kind:cr?"craft":"buy",how:cr?"Make it from items in your bank":"Grand Exchange"})}
+     else{if(!await warm(srcNames(c),tok))return;HRS.set(c.key,candHours(c))}}
+    rows.set(c.key,score({key:c.key,items:c.items,res,...HRS.get(c.key)},R));
+    if(step===0&&i%10===9){RES=[...rows.values()];paintRes()}}
+   if(step===0){RES=[...rows.values()];paintRes()}
+   const pick=gpm?pickGp(rows,left):[...rows.values()].filter(r=>r.h!=null).sort((a,b)=>a.pay-b.pay)[0];
+   if(!pick)break;
+   if(gpm)left-=pick.gp;
+   const before=R.map(e=>e.t0);
+   for(const n of pick.items.concat(prereqs(pick.items[0])))if(E("item")(n)&&!E("BANK").has(n)){E("BANK").add(n);added.push(n)}
+   SIG=sigNow();if(!await warm(ROUT().map(r=>r.n),tok))return;
+   R=routineNow().filter(e=>fights.has(e.n));rows.delete(pick.key);C=C.filter(c=>c.key!==pick.key);
+   PATH.push({...pick,before,after:R.map(e=>e.t0)});paintRes()}
+  done=true;
+ }finally{for(const n of added)E("BANK").delete(n);end();if(tok===RUN){$("u-run").textContent="Find my upgrade path";prog(null);paintRoutine()}}
+ if(!done)return;
+ const st=GPM()?`Checked ${LASTN} upgrades you could buy for ${fmtGp(U.gp)} or less against ${BASE.length} ${BASE.length===1?"boss":"bosses and raids"}. Each buy assumes you have the ones before it. Prices are Grand Exchange prices from when this app was last updated.`:`Checked ${LASTN} possible upgrades against ${BASE.length} ${BASE.length===1?"boss":"bosses and raids"}. Each step of the path assumes you got the ones before it. Italic hours are estimates; type over any hours to use your own.`;
+ SIG=sigNow();setSt(st);saveRes(st);paintRes()}
+
+/* ---------- painting ---------- */
+const icon=n=>{const r=E("item")(n);return r?`<span class="ico" style="background-position:-${(r[3]%64)*36}px -${F(r[3]/64)*32}px"></span>`:""};
+const pct=x=>(x*100).toFixed(x<0.01?2:1)+"%";
+const shown=r=>r.items.find(n=>!ownedLike(n))||r.items[0];
+const estTxt=r=>{const t=r.how||"";return r.est&&r.kind!=="own"&&!/estimate/.test(t)?t+" (estimate)":t};
+const wks=w=>w<1?"under a week":Math.round(w)+" week"+(Math.round(w)===1?"":"s");
+/* [boss, before, after] lines: the biggest gains, the rest on hover */
+const few=(L,f,k=6)=>{const M=L.filter(x=>x[2]<x[1]-1e-6).sort((a,b)=>a[2]/a[1]-b[2]/b[1]),T=M.map(f);return esc(T.slice(0,k).join(" · "))+(T.length>k?` <span title="${esc(T.slice(k).join("\n"))}" style="text-decoration:underline dotted;cursor:help">+${T.length-k} more</span>`:"")};
+const arrow=x=>x[0]+" "+fmtT(x[1])+" → "+fmtT(x[2]);
+function paintMode(){const g=GPM();
+ for(const b of $("u-mode").children)b.setAttribute("aria-pressed",b.dataset.m===U.mode);
+ $("u-gpw").classList.toggle("hide",!g);$("u-flt").classList.toggle("hide",g);
+ const i=$("u-gp");if(document.activeElement!==i){i.value=U.gp?fmtGp(U.gp).replace(" gp",""):"";i.removeAttribute("aria-invalid")}
+ $("u-th-h").textContent=g?"Price":"Hours to get";$("u-th-p").textContent=g?"GP per 1%":"Hours per 1%";
+ $("u-th-p").title=g?"GP for each 1% faster kills: lower is better value":"Hours of grinding for each 1% faster kills: lower is a better use of your time"}
+function paintRes(){
+ const P=$("u-path"),B=$("u-body"),g=GPM();paintMode();
+ if(!RES&&g){P.innerHTML=`<div class="up-empty">Type how much GP you want to spend, then press <b>Find my upgrade path</b>. I test every useful item you don't own that fits in your budget, with your best gear re-picked, and pick the buys that make your kills fastest for the money.</div>`;B.innerHTML="";$("u-sum").innerHTML="";$("u-hid").innerHTML="";return}
+ if(!RES){P.innerHTML=`<div class="up-empty">Load your bank and tick your bosses, then press <b>Find my upgrade path</b>. I test every useful item you don't own (and some armour sets) with your best gear re-picked, and rank them by how much faster your kills get for each hour it takes to get them.</div>`;B.innerHTML="";$("u-sum").innerHTML="";$("u-hid").innerHTML="";return}
+ P.innerHTML=PATH.length?PATH.map((p,i)=>`<div class="up-step${p.natural?" natural":""}"><span class="n">${i+1}</span><span class="up-g">${icon(shown(p))}</span>
+  <div><b>${esc(p.key)}</b><div class="d">${esc(g?p.how||"":estTxt(p))}${p.natural?` · drops from your routine in about ${wks(p.natural)}`:""}</div>
+  <div class="d">${few(p.before.map((t,j)=>[BASE[j].n,t,p.after[j]]),arrow)}</div></div>
+  <div class="v">${g?(p.gp?`<b>${fmtGp(p.gp)}</b>${pct(p.frac)} faster<br>${fmtGp(p.pay/100)} per 1%`:`<b>Free</b>${pct(p.frac)} faster`):`<b>${fmtH(p.h)}</b>to get · ${pct(p.frac)} faster<br>${fmtH(p.pay/100)} per 1%`}</div></div>`).join("")
+  :`<div class="up-empty">${g?`Nothing you can buy for ${fmtGp(U.gp)} or less would make your kills faster at these bosses.`:RES.length?"None of the upgrades that help have known hours yet. Type hours for them in the table below.":"Nothing I checked would make your kills faster. Your bank already has what it needs for these bosses."}</div>`;
+ if(PATH.length&&BASE){const last=PATH[PATH.length-1].after;const hrs=PATH.reduce((a,p)=>a+(p.h||0),0);
+  const sv=BASE.reduce((a,b,i)=>a+b.h*(1-last[i]/b.t0),0);
+  const spent=PATH.reduce((a,p)=>a+(p.gp||0),0);
+  $("u-sum").innerHTML=g?`<div class="up-sum">All ${PATH.length} ${PATH.length===1?"buy":"buys"}: <b>${fmtGp(spent)}</b> of your ${fmtGp(U.gp)} budget${U.gp-spent>=1e3?` (${fmtGp(U.gp-spent)} left)`:""}, then your kills are <b>${pct(TOT?sv/TOT:0)}</b> faster on average.<div class="sm">${few(BASE.map((b,i)=>[b.n,b.t0,last[i]]),arrow,15)}</div></div>`
+  :`<div class="up-sum">All ${PATH.length} steps: about <b>${fmtH(hrs)}</b> of grinding, then your kills are <b>${pct(TOT?sv/TOT:0)}</b> faster on average.<div class="sm">${few(BASE.map((b,i)=>[b.n,b.t0,last[i]]),arrow,15)}</div></div>`}else $("u-sum").innerHTML="";
+ const f=U.flt,s=U.sort;
+ const rows=RES.filter(r=>g||f==="all"||(f==="drop"?r.kind==="drop":r.h!=null));
+ const key={pay:r=>r.pay,saved:r=>-r.wk,hours:g?r=>r.gp==null?Infinity:r.gp:r=>r.h==null?Infinity:r.h}[s];
+ rows.sort((a,b)=>s==="name"?a.key.localeCompare(b.key):((key(a)-key(b))||(b.wk-a.wk)));
+ const inPath=new Set(PATH.map(p=>p.key));
+ B.innerHTML=rows.map(r=>`<tr class="${inPath.has(r.key)?"ped":""}"><td><div class="up-it"><span class="up-g">${icon(shown(r))}</span><div><div class="nm">${esc(r.key)}</div>${r.items.length>1?`<div class="sm">${esc(r.items.filter(n=>!ownedLike(n)).join(", "))}</div>`:""}<div class="sm">${few(r.res.map(x=>[x.n,x.t0,x.t1]),x=>x[0]+" −"+fmtT(x[1]-x[2])+" a kill")}</div></div></div></td>
+  <td class="n">${pct(r.frac)}</td>
+  <td class="n">${g?fmtGp(r.gp):`<input type="number" min="0" step="0.5" data-h="${esc(r.key)}" class="${r.kind==="est"?"est":""}" value="${r.h==null?"":r.h<10?+r.h.toFixed(1):Math.round(r.h)}" title="${esc(r.detail||r.how||"")}" aria-label="Hours to get ${esc(r.key)}">`}</td>
+  <td class="n">${isFinite(r.pay)?g?fmtGp(r.pay/100):fmtH(r.pay/100):"?"}</td>
+  <td class="sm">${r.kind==="craft"?"<b>You can make this now.</b> ":""}${g?(r.kind==="craft"?"":esc(r.how||"")):esc(r.how?estTxt(r):r.h==null?"Not a monster drop I know. Type your hours.":"")}${r.natural?`<div>From your routine in ~${wks(r.natural)}</div>`:""}</td>
+  <td><div class="up-act"><button data-own="${esc(r.key)}" title="I already have this: add it to my bank">I have it</button><button data-hide="${esc(r.key)}" title="Don't suggest this" aria-label="Hide ${esc(r.key)}">✕</button></div></td></tr>`).join("")||`<tr><td colspan="6" class="up-empty">No upgrades in this view.</td></tr>`;
+ for(const b of $("u-flt").children)b.setAttribute("aria-pressed",b.dataset.v===f);
+ for(const b of document.querySelectorAll("th button"))b.setAttribute("aria-pressed",b.dataset.s===s);
+ $("u-hid").innerHTML=U.hidden.length?`Hidden: ${U.hidden.map(h=>`<button data-unhide="${esc(h)}" title="Show again">${esc(h)}</button>`).join(", ")}`:"";
+}
+function markStale(){if(RES&&!STALE){STALE=true;setSt("Something changed. Press Find my upgrade path to update.")}}
+
+/* ---------- account panel ---------- */
+function paintAcc(){
+ const n=CAB?E("BANK").size:0;
+ $("u-bank").innerHTML=CAB?(n?`<b>${n.toLocaleString()}</b> gear items in your bank<div class="sm">Shared with the hub and the calculator.</div>`:`No bank loaded yet.<div class="sm">Paste your RuneLite Bank Memory export, or type the gear you own.</div>`)+`<div class="row"><button class="btn sm${n?"":" p"}" id="u-bopen">${n?"Update bank":"Load my bank"}</button></div>`:`<span class="sm">Loading the calculator…</span>`;
+ const L=[["atk","Attack"],["str","Strength"],["rng","Ranged"],["mag","Magic"]];
+ if(!$("u-lv").children.length)$("u-lv").innerHTML=L.map(([k,l])=>`<label><img src="${IC(l+"_icon")}" alt="">${l}<input type="number" min="1" max="99" data-lv="${k}" aria-label="${l} level"></label>`).join("");
+ for(const i of $("u-lv").querySelectorAll("input"))i.value=U.lv[i.dataset.lv];
+ $("u-slay").checked=!!U.slay;$("u-dr").checked=!!U.dr;$("u-kd").checked=U.kd!==false}
+$("u-lv").addEventListener("change",e=>{const i=e.target.closest("input[data-lv]");if(!i)return;U.lv[i.dataset.lv]=Math.max(1,Math.min(99,F(+i.value||1)));U.lvSet=true;i.value=U.lv[i.dataset.lv];saveU();changed()});
+for(const [id,k] of [["u-slay","slay"],["u-dr","dr"],["u-kd","kd"]])$(id).addEventListener("change",e=>{U[k]=e.target.checked;saveU();changed()});
+function changed(){KT={};paintRoutine();markStale()}
+
+$("u-bank").addEventListener("click",e=>{if(!e.target.closest("#u-bopen"))return;$("u-btxt").value="";$("u-bmsg").textContent="";$("u-bdlg").showModal();$("u-btxt").focus()});
+$("u-bx").addEventListener("click",()=>$("u-bdlg").close());
+$("u-bok").addEventListener("click",()=>{const t=$("u-btxt").value.trim();if(!t){$("u-bmsg").textContent="Paste your bank first.";return}
+ const r=CAB.setBank(t);if(!r||!r.count){$("u-bmsg").textContent="I couldn't find any gear in that. Paste the Bank Memory export, or type item names one per line.";return}
+ $("u-bdlg").close();paintAcc();changed();run()});
+$("u-bclr").addEventListener("click",()=>{const b=$("u-bclr");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Sure? Click again";return}
+ delete b.dataset.sure;b.textContent="Forget my bank";CAB.clearBank();$("u-bdlg").close();RES=null;PATH=[];KT={};paintAcc();paintRes();paintRoutine(false)});
+
+/* ---------- bosses panel ---------- */
+let KT={},KTT=0,KTRUN=0;
+const running=()=>$("u-run").textContent==="Stop";
+/* kill times for the bosses list, worked out in the background (and remembered per bank + settings) */
+function hiddenFrame(){return document.documentElement.clientWidth===0}
+function refreshKT(){clearTimeout(KTT);KTT=setTimeout(async()=>{if(!CAB||!E("BANK").size)return;if(hiddenFrame()){KTPEND=true;return}
+ if(running())return; /* a full run is going; it fills these in */
+ const my=++KTRUN;begin();try{for(const r of ROUT()){if(!await warm([r.n]))return;if(my!==KTRUN||running())return;if(KT[r.n]===undefined){KT[r.n]=killTime(r.n,r.d);paintTimes()}}LS.set("kt",{sig:SIG,kt:KT})}finally{end()}paintRoutine(false)},250)}
+let KTPEND=false;/* the tab came back on screen (a hidden tab sends no resize event) */
+new IntersectionObserver(L=>{if(!L[L.length-1].isIntersecting||!CAB||running())return;
+ if(BO.pot&&JSON.stringify(BO)!==JSON.stringify((S_CALC=null,boNow()))){KTPEND=false;changed()} /* the calculator's potions, prayers or spell were changed */
+ else if(KTPEND){KTPEND=false;refreshKT()}}).observe(document.querySelector(".up-main"));
+function paintRoutine(recalc){
+ const box=$("u-rt"),have=CAB&&E("BANK").size;
+ if(!CAB){box.innerHTML="";delete box.dataset.q;return}
+ if(recalc!==false&&have)refreshKT();
+ const q=$("u-bq").value.trim().toLowerCase(),key="k"+q;
+ if(box.dataset.q!==key){box.dataset.q=key;
+  const hit=n=>q.split(/\s+/).every(w=>(n+" "+(GROUPS[n]?GROUPS[n][0].join(" "):(E("RAIDS")[n]||[]).join(" "))).toLowerCase().includes(w));
+  box.innerHTML=allBosses().map(([t,L])=>{const M=L.filter(hit);return M.length?`<h3>${t}</h3>`+M.map(n=>`<div class="up-b" data-b="${esc(n)}"><label><input type="checkbox" data-pick="${esc(n)}"> ${esc(n)}</label><span class="kt"></span>${isRaid(n)?"":`<button class="go" data-calc="${esc(n)}" title="Open ${esc(n)} in the calculator">Calc</button>`}</div>`).join(""):""}).join("")||'<div class="up-empty">No boss by that name.</div>';
+  $("u-all").textContent=q?"Select shown":"Select all";$("u-none").textContent=q?"Clear shown":"Clear all"}
+ paintTimes()}
+function paintTimes(){const have=E("BANK").size,on=new Set(ROUT().map(r=>r.n));
+ for(const d of $("u-rt").querySelectorAll(".up-b")){const n=d.dataset.b,t=KT[n],s=d.querySelector(".kt"),y=on.has(n);d.querySelector("input").checked=y;
+  s.textContent=!y||!have?"":t===undefined?"…":t&&t<CANT?fmtT(t):"can't damage it";s.title=y&&t&&t<CANT?(3600/t).toFixed(3600/t<10?1:0)+" kills an hour":""}
+ $("u-cnt").textContent=on.size+" of "+allBosses().reduce((a,s)=>a+s[1].length,0)+" ticked"}
+function setPicks(f){const p=new Set(ROUT().map(r=>r.n));f(p);U.picks=[...p];ROUTL=null;saveU();
+ if(running()){RUN++;$("u-run").textContent="Find my upgrade path";prog(null);setSt("Stopped because you changed the bosses. Press Find my upgrade path to start again.")}else markStale();
+ paintRoutine()}
+$("u-rt").addEventListener("change",e=>{const i=e.target.closest("[data-pick]");if(i)setPicks(p=>i.checked?p.add(i.dataset.pick):p.delete(i.dataset.pick))});
+const shownB=()=>[...$("u-rt").querySelectorAll(".up-b")].map(d=>d.dataset.b);
+$("u-all").addEventListener("click",()=>{if(CAB)setPicks(p=>shownB().forEach(n=>p.add(n)))});
+$("u-none").addEventListener("click",()=>{if(CAB)setPicks(p=>shownB().forEach(n=>p.delete(n)))});
+$("u-bq").addEventListener("input",()=>paintRoutine(false));
+$("u-rt").addEventListener("click",e=>{const c=e.target.closest("[data-calc]");if(c){CAB.show();E("userPick")(E("defForm")(c.dataset.calc),true)}});
+
+/* ---------- results events ---------- */
+$("u-run").addEventListener("click",()=>{if($("u-run").textContent==="Stop"){RUN++;$("u-run").textContent="Find my upgrade path";prog(null);setSt("Stopped. Press Find my upgrade path to start again.");paintRoutine();return}run()});
+function stopRun(why){if(running()){RUN++;$("u-run").textContent="Find my upgrade path";prog(null);paintRoutine(false);setSt(why)}}
+$("u-mode").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(!b||b.dataset.m===U.mode)return;U.mode=b.dataset.m;saveU();
+ const was=running();stopRun("");if(CAB)loadSaved();if(was)setSt("Stopped because you switched what to rank by. Press Find my upgrade path to start again.");paintRes();if(GPM()&&!U.gp)$("u-gp").focus()});
+function setBudget(){const i=$("u-gp"),t=i.value.trim(),v=t?parseGp(t):0;
+ if(v==null){i.setAttribute("aria-invalid","true");setSt("I didn't understand that budget. Try 50m, 750k or 1.2b.");return false}
+ i.removeAttribute("aria-invalid");if(v===U.gp)return true;U.gp=v;saveU();
+ const was=running();stopRun("");if(CAB)loadSaved();if(was)setSt("Stopped because you changed the budget. Press Find my upgrade path to start again.");i.blur();paintRes();return true}
+$("u-gp").addEventListener("change",setBudget);
+$("u-gp").addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();if(setBudget()&&U.gp>0&&!running())run()});
+$("u-flt").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;U.flt=b.dataset.v;saveU();paintRes()});
+document.querySelector(".up-tbl thead").addEventListener("click",e=>{const b=e.target.closest("button[data-s]");if(!b)return;U.sort=b.dataset.s;saveU();paintRes()});
+$("u-body").addEventListener("change",e=>{const i=e.target.closest("input[data-h]");if(!i)return;const k=i.dataset.h,v=i.value.trim();
+ if(v==="")delete U.hours[k];else U.hours[k]=Math.max(0,+v);saveU();
+ const c=RES&&RES.find(r=>r.key===k);if(c){if(v===""){Object.assign(c,{h:null,kind:"unknown",how:"Press Find my upgrade path to recount"})}else Object.assign(c,{h:+v,kind:"own",est:false,how:"your number"});c.pay=c.h!=null&&c.wk>1e-6?c.h/c.frac:Infinity}
+ paintRes();markStale()});
+$("u-body").addEventListener("click",e=>{const o=e.target.closest("[data-own]"),h=e.target.closest("[data-hide]");
+ if(h){U.hidden.push(h.dataset.hide);saveU();RES=RES.filter(r=>r.key!==h.dataset.hide);paintRes();markStale()}
+ if(o){const c=RES.find(r=>r.key===o.dataset.own);if(!c)return;const BA=E("BANKALL");for(const n of c.items)BA.add(n);E("bankSync")();try{localStorage.setItem("dps-bank",JSON.stringify([...BA]))}catch(err){}
+  RES=RES.filter(r=>r.key!==c.key);KT={};paintAcc();paintRes();paintRoutine();markStale()}});
+$("u-hid").addEventListener("click",e=>{const b=e.target.closest("[data-unhide]");if(!b)return;U.hidden=U.hidden.filter(h=>h!==b.dataset.unhide);saveU();paintRes();markStale()});
+
+/* ---------- start ---------- */
+paintAcc();paintRoutine(false);paintRes();
+(async()=>{
+ let hub=null;try{hub=window.parent!==window&&window.parent.HUB}catch(e){}
+ if(!hub){setSt("Open this from the hub's Upgrade path tab. It runs on the hub's calculator.");return}
+ setSt("Loading the calculator…");
+ try{const [cab,dr]=await Promise.all([hub.calc(),fetch("drops.json").then(r=>r.json()).catch(()=>({}))]);CAB=cab;G=CAB.raw.get;DROPS=dr}
+ catch(e){console.error(e);setSt("Couldn't load the calculator. Reload to try again.");return}
+ /* levels from WikiSync if the player hasn't typed their own */
+ try{const s=hub.sync&&await hub.sync();const lv=s&&s.levels;if(lv&&!U.lvSet){const m={atk:"Attack",str:"Strength",rng:"Ranged",mag:"Magic"};for(const k in m)if(lv[m[k]]>0)U.lv[k]=Math.min(99,+lv[m[k]]);saveU()}}catch(e){}
+ begin();end();
+ const kt=LS.get("kt",null),ktOk=kt&&kt.sig===SIG&&ROUT().every(r=>r.n in kt.kt);if(ktOk)KT=kt.kt;
+ loadSaved();
+ paintAcc();paintRoutine(!ktOk);paintRes();
+})();
+</script>
+</body>
+</html>

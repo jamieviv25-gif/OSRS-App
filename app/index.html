@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OSRS PvM hub</title>
+<meta name="claude:search" content="A one-screen Old School RuneScape PvM hub: a combat achievements tracker with a filterable task list, an Ironman upgrade path and a DPS calculator in one app. You load your progress from the WikiSync RuneLite plugin, then see points toward each reward tier, a grid of every boss with how many tasks are left, and each boss's tasks with completion rates, requirements and strategy notes from the OSRS Wiki. Deep red title bar over three panels with boss icons; Clicking a boss can find the best gear from your bank and estimate whether you can beat a speed task time. Similar to a task tracker or achievement checklist.">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ee,#140b0c);--panel:light-dark(#ffffff,#1f1314);--ink:light-dark(#1c1416,#f2eaea);--mute:light-dark(#6b5f61,#b3a4a6);
+--line:light-dark(#e3dcda,#3a2a2c);--band:#3a1418;--acc:#d62b24;--field:light-dark(#faf8f7,#170e0f);--ok:light-dark(#2f7d32,#6fd16f);--gold:#f2c94c;
+--slot:light-dark(#4a3b33,#2a1f1b);--slot2:light-dark(#3a2d27,#1d1512);--slotline:light-dark(#6d5a4e,#4b3a31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+h1{font-size:22px;color:#fff;white-space:nowrap}
+h2{font-size:16px;margin:0 0 8px}
+h3{font-size:13px;margin:10px 0 5px;color:var(--mute);font-weight:600}
+header{background:var(--band);color:#f3dede;padding:8px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+header .who{display:flex;gap:8px;align-items:center;flex:1 1 260px;justify-content:flex-end;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+header .btn{background:#ffffff14;color:#fff;border-color:#ffffff40}
+header .btn.p,.btn.p{background:#fff;color:var(--band);border-color:#fff}
+.btn.p:not(header *){background:var(--band);color:#fff;border-color:var(--band)}
+a.btn{text-decoration:none}
+#charsel{max-width:190px;min-height:40px;padding:0 8px;border:1px solid #ffffff40;border-radius:9px;background:#ffffff14;color:#fff;font:600 14px Inter,sans-serif;cursor:pointer}#charsel option{background:#fff;color:#1c1416}
+#syncstate{font:inherit;font-size:13px;color:#f3dede;opacity:.85;background:none;border:0;padding:2px 4px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#syncstate:hover{opacity:1}
+main{flex:1;min-height:0;display:grid;gap:10px;padding:10px;grid-template-columns:300px minmax(0,1fr) minmax(360px,460px)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto;min-height:0}
+@media(max-width:1100px){body{display:block;height:auto}main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}section.c3{grid-column:1/-1}section{max-height:none}}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr)}}
+img,.ico{image-rendering:pixelated}
+.ico{display:inline-block;width:48px;height:48px;background:url(atlas.png) 0 0/768px auto no-repeat;flex:none}
+.ico.s{transform:scale(.5);margin:-12px}.ico.m{transform:scale(.75);margin:-6px}
+.pts{display:flex;align-items:baseline;gap:8px}
+.pts b{font:700 34px/1 Cinzel,serif}
+.pts span{color:var(--mute);font-size:14px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.bar.g i{background:var(--ok)}
+.next{margin:8px 0 4px;font-size:14px}
+.tiers{display:grid;gap:2px;margin-top:8px}
+.tr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 6px;border-radius:8px;border:1px solid transparent;font-size:13px;cursor:pointer;background:none;color:var(--ink);text-align:left;font-family:inherit;min-height:38px}
+.tr:hover{border-color:var(--line)}.tr[aria-pressed=true]{border-color:var(--acc);background:var(--field)}
+.tr .nm{display:flex;justify-content:space-between;gap:6px;font-weight:600}
+.tr .nm small{font-weight:500;color:var(--mute)}
+.tr .bar{height:6px;margin-top:3px}
+.tr .rch{font-size:12px;color:var(--mute);white-space:nowrap}
+.tr .rch.ok{color:var(--ok);font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:4px}
+.ob{min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);cursor:pointer;font:500 13px/1.15 Inter,sans-serif;display:inline-flex;align-items:center;gap:6px}
+.ob:hover{border-color:var(--acc)}
+.ob[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+input[type=search],input[type=text],textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px;width:100%}
+header input[type=text]{width:180px;background:#ffffff14;border-color:#ffffff40;color:#fff}
+header input::placeholder{color:#f3dede99}
+label.ck{display:flex;align-items:center;gap:8px;font-size:14px;min-height:40px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+.plan{margin-top:10px;padding:10px;border-radius:10px;background:var(--field);border:1px solid var(--line);font-size:14px}
+.plan .btn{margin-top:8px;width:100%;justify-content:center}
+.c2h{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.c2h h2{margin:0;flex:1}
+.seg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--field);border:1px solid var(--line);flex:1 1 auto}
+.seg button{flex:1;min-height:36px;border:0;border-radius:7px;background:none;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;white-space:nowrap;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+.fbar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.tg{min-height:34px;padding:0 10px 0 6px;border:1px solid var(--line);border-radius:999px;background:var(--field);color:var(--ink);font:500 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tg::before{content:"";width:26px;height:16px;border-radius:9px;flex:none}
+.tg[aria-pressed=true]{border-color:var(--acc)}
+.tg::before{background:radial-gradient(circle at 8px 8px,#fff 5px,transparent 6px) var(--line)}.tg[aria-pressed=true]::before{background:radial-gradient(circle at 18px 8px,#fff 5px,transparent 6px) var(--acc)}
+.tb{width:38px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer;display:grid;place-items:center;padding:0;overflow:hidden}
+.tb[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;background:var(--slot)}
+.fsep{width:1px;height:24px;background:var(--line);margin:0 3px}
+.bchip{min-height:34px;padding:0 8px 0 4px;border:1px solid var(--gold);border-radius:999px;background:var(--slot);color:#f2eaea;font:600 13px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.bchip .ico{transform:scale(.55);margin:-11px -10px}
+.fcount{margin-left:auto;font-size:12px;color:var(--mute)}
+.sumr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:4px 6px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:500 13px Inter,sans-serif;text-align:left;cursor:pointer;min-height:40px}
+.sumr:hover{border-color:var(--line)}.sumr .ico{transform:scale(.6);margin:-10px -9px}.sumr small{color:var(--mute)}
+.sumr .bar{height:5px;margin-top:3px;display:block}.sumr>span{display:block}
+.c2h input{flex:0 1 240px}
+.grp h3{margin:8px 0 4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:5px}
+.tile{position:relative;border:1px solid var(--slotline);border-radius:10px;background:var(--slot2);color:#f2eaea;padding:4px 5px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11.5px/1.15 Inter,sans-serif;text-align:center;min-height:84px}
+.tile:hover{border-color:var(--gold)}
+.tile[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset;background:var(--slot)}
+.tile .nm{flex:1;display:flex;align-items:center;overflow-wrap:anywhere}
+.tile .bar{width:100%;height:5px;background:#ffffff22}
+.tile .bar i{background:var(--gold)}
+.tile.done .bar i{background:#6fd16f}
+.tile .lft{position:absolute;top:4px;right:5px;font-size:11px;color:#f2c94c}
+.tile.done .lft{color:#6fd16f}
+.tile.lock{opacity:.45}
+.tile.lock::after{content:"";position:absolute;top:5px;left:6px;width:10px;height:8px;border:2px solid #f2eaea;border-radius:2px;box-shadow:0 -5px 0 -2px #f2eaea}
+.tile .ph{width:48px;height:48px;display:grid;place-items:center;font:700 20px Cinzel,serif;color:#f2c94c}
+.bh{display:flex;gap:10px;align-items:center}
+.bh h2{margin:0}
+.bh .sub{font-size:13px;color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.links a{font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;text-decoration:none;min-height:34px;display:inline-flex;align-items:center}
+.links a:hover{border-color:var(--acc)}
+.reqs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+.rq{font-size:12px;border-radius:999px;padding:3px 9px;border:1px solid var(--line);color:var(--mute)}
+.rq.y{color:var(--ok);border-color:var(--ok)}.rq.n{color:var(--acc);border-color:var(--acc)}
+.modes{margin:4px 0 8px}
+.tasks{display:grid;gap:6px}
+.tk{border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.tk.d{opacity:.6}
+.tkh{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;gap:8px;align-items:start;padding:8px}
+.tkb{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.tkb b{font-size:14px}
+.tkb .ds{font-size:13px;color:var(--mute);margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;align-items:center;font-size:12px;color:var(--mute)}
+.chip{border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
+.cp{display:inline-flex;align-items:center;gap:5px}
+.cp .bar{width:50px;height:5px}
+.chk{width:34px;height:34px;border-radius:8px;border:2px solid var(--line);background:none;cursor:pointer;display:grid;place-items:center;color:transparent}
+.chk[aria-checked=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.chk.man{border-style:dashed}
+.chk svg{width:18px;height:18px}
+.st{padding:0 10px 10px 44px;font-size:13px;white-space:pre-line;border-top:1px dashed var(--line);padding-top:8px;margin:0 8px}
+.st a{color:var(--acc)}
+.empty{color:var(--mute);font-size:14px;padding:20px 4px;text-align:center}
+.mon{font-size:12px;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:560px;width:calc(100% - 24px);padding:18px}
+dialog::backdrop{background:#0009}
+dialog ol{padding-left:20px;font-size:14px;margin:8px 0}
+dialog li{margin:4px 0}
+dialog a{color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.row input{flex:1 1 180px}
+#msg{font-size:13px;min-height:18px;color:var(--mute)}
+#msg.err{color:var(--acc)}
+.small{font-size:12px;color:var(--mute)}
+.typeg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.typeg .ob,#f-status .ob,#f-sort .ob{min-height:36px}
+.typeg .ob{justify-content:center;padding:4px 6px}
+nav.tabs{display:flex;gap:4px;background:#ffffff14;padding:3px;border-radius:10px;flex:0 1 auto}
+nav.tabs button{min-height:40px;border:0;border-radius:8px;background:none;color:#f3dede;font:600 14px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;gap:7px;padding:0 12px;white-space:nowrap}
+nav.tabs button[aria-pressed=true]{background:#fff;color:var(--band)}
+nav.tabs img{height:20px}nav.tabs .ico{margin:-14px -12px}
+.pane{flex:1;min-height:0;display:flex}.pane iframe{flex:1;border:0;width:100%;min-height:calc(100vh - 60px);background:var(--bg)}
+.pane .empty{margin:auto}
+.gc{border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;background:var(--field)}
+.gc h4{margin:0;font-size:14px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.gc .opts{margin-top:6px}
+.gc .ob{min-height:34px}
+.gres{display:grid;gap:4px;margin-top:8px}
+.grow{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));gap:6px;font-size:13px;padding:5px 6px;border-radius:8px;border:1px solid transparent;align-items:center}
+.grow.b{border-color:var(--gold)}
+.grow b{font-size:14px}
+.grow span small{display:block;color:var(--mute);font-size:11px}
+.gear{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.gi{width:40px;height:36px;border-radius:6px;background:var(--slot2);border:1px solid var(--slotline);display:grid;place-items:center;overflow:hidden}
+.cico{width:36px;height:32px;background:url(calc/atlas.png) no-repeat;image-rendering:pixelated}
+.vd{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;border:1px solid var(--line)}
+.vd.ok{color:var(--ok);border-color:var(--ok)}.vd.mid{color:var(--gold);border-color:var(--gold)}.vd.bad{color:var(--acc);border-color:var(--acc)}
+.tchk{min-height:30px;padding:0 10px;font-size:12px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>PvM hub</h1>
+  <nav class="tabs" id="tabs" aria-label="Tools">
+    <button type="button" data-tab="calc" aria-pressed="false"><img src="icons/combat.png" alt="">Calculator</button>
+    <button type="button" data-tab="ca" aria-pressed="true"><span class="ico s" style="background-position:-720px -240px"></span>Combat achievements</button>
+    <button type="button" data-tab="loot" aria-pressed="false"><img src="icons/loot.png" alt="">Loot</button>
+    <button type="button" data-tab="upg" aria-pressed="false"><img src="icons/iron.png" alt="">Upgrade path</button>
+  </nav>
+  <div class="who">
+    <select id="charsel" class="hide" aria-label="Character" title="Switch character"></select>
+    <button class="btn hide" id="charload" type="button" title="Load characters exported by the RuneLite Character Exporter plugin">Load character</button>
+    <button id="syncstate" type="button" title="WikiSync settings">Not synced</button>
+    <button class="btn" id="bankbtn" type="button">My bank</button>
+    <button class="btn hide" id="syncbtn" type="button" title="Refresh your progress from WikiSync">Update</button>
+  </div>
+</header>
+<main id="p-ca">
+  <section class="c1" aria-label="Progress">
+    <div class="pts"><b id="ptsn">0</b><span id="ptsof">of 2,697 points</span></div>
+    <div class="next" id="next">Load your WikiSync data to see your progress.</div>
+    <div class="bar"><i id="nextbar" style="width:0"></i></div>
+    <div class="tiers" id="tiers"></div>
+    <div class="plan" id="plan"></div>
+    <h3>Task type</h3>
+    <div class="typeg" id="f-type"></div>
+    <h3>Sort tasks by</h3>
+    <div class="opts" id="f-sort"></div>
+  </section>
+  <section class="c2" aria-label="Bosses">
+    <div class="c2h"><div class="seg" id="f-view" role="group" aria-label="View"></div><input type="search" id="q" placeholder="Search tasks or bosses" aria-label="Search tasks or bosses"></div>
+    <div class="fbar" id="fbar"></div>
+    <div id="grid"><p class="empty">Loading tasks from the wiki data…</p></div>
+  </section>
+  <section class="c3" aria-label="Tasks">
+    <div id="side"></div>
+  </section>
+</main>
+<div class="pane hide" id="p-upg"></div>
+<div class="pane hide" id="p-loot"></div>
+<div class="pane hide" id="p-calc"></div>
+
+<dialog id="bdlg">
+  <h2>My bank</h2>
+  <p class="small">Paste your bank from the RuneLite <b>Bank Memory</b> plugin (right-click the bank tab, copy to clipboard). Gear checks and the upgrade path then use only what you own. It stays in this browser.</p>
+  <textarea id="bpaste" rows="6" placeholder="Paste your Bank Memory export here" aria-label="Paste bank"></textarea>
+  <div id="bmsg" class="small" style="min-height:18px;margin-top:6px"></div>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn" id="bclear" type="button">Forget my bank</button>
+    <button class="btn" id="bclose" type="button">Close</button>
+    <button class="btn p" id="buse" type="button">Use this bank</button>
+  </div>
+</dialog>
+
+<dialog id="cdlg">
+  <h2>Load your characters</h2>
+  <p class="small">Uses the files saved by the RuneLite <b>Character Export</b> plugin. In game, log in and open your bank once so the plugin saves it. Then choose the <b>character-exporter</b> folder inside <b>.runelite</b> in your user folder. To update a character later, load it again. Everything stays in this browser.</p>
+  <div class="row"><button class="btn p" id="cfolder" type="button">Choose folder</button><button class="btn" id="cfiles" type="button">Choose one character's files</button></div>
+  <input type="file" id="cin-folder" class="hide" webkitdirectory multiple><input type="file" id="cin-files" class="hide" accept=".json" multiple>
+  <div id="cmsg" class="small" role="status" style="min-height:18px"></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="cclose" type="button">Close</button></div>
+</dialog>
+
+<dialog id="dlg">
+  <h2>Load from WikiSync</h2>
+  <p class="small">WikiSync is a RuneLite plugin that sends your quests, levels and combat achievements to the OSRS Wiki. Log in once with it switched on, then:</p>
+  <p class="small hide" id="charnote"></p>
+  <p class="small hide" id="webnote">One-click sync works in the <b>desktop app</b>: type your name, press Load, done, and it refreshes every time you open it. This web version can’t reach WikiSync by itself, so here you tick tasks off yourself (click a task’s box). </p>
+  <div class="row" id="rsnrow"><input type="text" id="rsn" placeholder="Your RuneScape name" aria-label="RuneScape name" autocomplete="off"><a class="btn p" id="synclink" href="https://oldschool.runescape.wiki/w/RuneScape:WikiSync" target="_blank" rel="noopener">1. Open my data</a></div>
+  <p class="small hide" id="steps" style="margin:4px 0 8px"><b>2.</b> The page that opens is a wall of text (that's your data). Press Ctrl+A then Ctrl+C on it. <b>3.</b> Click the box below and press Ctrl+V. It loads by itself.</p>
+  <textarea id="paste" class="hide" rows="4" placeholder="Paste here (Ctrl+V)" aria-label="Paste WikiSync data"></textarea>
+  <div id="msg"></div>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn" id="clearbtn" type="button">Forget my data</button>
+    <button class="btn" id="closebtn" type="button">Close</button>
+  </div>
+  <p class="small">Ticks you set by hand (dashed boxes) stay on top of WikiSync, so you can mark tasks the plugin hasn't caught yet.</p>
+  <details class="small hide" id="charloc"><summary style="cursor:pointer">Export folder</summary><p style="overflow-wrap:anywhere">Looking in <b id="cpath"></b></p><div class="row"><button class="btn" id="cpick" type="button">Choose another folder</button><button class="btn hide" id="cnorm" type="button">Use the normal folder</button></div></details>
+</dialog>
+
+<script>
+{
+const MON=[["Chambers of Xeric","Chambers of Xeric","Raids",14,"Chambers of Xeric","Chambers of Xeric/Strategies",[],{}],["Chambers of Xeric: Challenge Mode","Chambers of Xeric: Challenge Mode","Raids",15,"Chambers of Xeric: Challenge Mode","",[],{}],["Theatre of Blood: Entry Mode","Theatre of Blood: Entry Mode","Raids",70,"Theatre of Blood: Entry Mode","",[],{}],["Theatre of Blood","Theatre of Blood","Raids",69,"Theatre of Blood","Theatre of Blood/Strategies",[],{}],["Theatre of Blood: Hard Mode","Theatre of Blood: Hard Mode","Raids",71,"Theatre of Blood: Hard Mode","",[],{}],["Tombs of Amascut: Entry Mode","Tombs of Amascut: Entry Mode","Raids",74,"Tombs of Amascut: Entry Mode","",["Beneath Cursed Sands"],{}],["Tombs of Amascut","Tombs of Amascut","Raids",73,"Tombs of Amascut","Tombs of Amascut/Strategies",["Beneath Cursed Sands"],{}],["Tombs of Amascut: Expert Mode","Tombs of Amascut: Expert Mode","Raids",75,"Tombs of Amascut: Expert Mode","",["Beneath Cursed Sands"],{}],["General Graardor","General Graardor","God Wars",35,"General Graardor","General Graardor/Strategies",[],{}],["K'ril Tsutsaroth","K'ril Tsutsaroth","God Wars",43,"K'ril Tsutsaroth","K'ril Tsutsaroth/Strategies",[],{}],["Kree'arra","Kree'arra","God Wars",47,"Kree'arra","Kree'arra/Strategies",[],{}],["Commander Zilyana","Commander Zilyana","God Wars",18,"Commander Zilyana","Commander Zilyana/Strategies",[],{}],["Nex","Nex","God Wars",54,"Nex","Nex/Strategies",[],{}],["Duke Sucellus","Duke Sucellus","Desert Treasure II",29,"Duke Sucellus","Duke Sucellus/Strategies",["Desert Treasure II - The Fallen Empire"],{}],["Vardorvis","Vardorvis","Desert Treasure II",80,"Vardorvis","Vardorvis/Strategies",["Desert Treasure II - The Fallen Empire"],{}],["Whisperer","Whisperer","Desert Treasure II",84,"The Whisperer","The Whisperer/Strategies",["Desert Treasure II - The Fallen Empire"],{}],["Leviathan","Leviathan","Desert Treasure II",49,"The Leviathan","The Leviathan/Strategies",["Desert Treasure II - The Fallen Empire"],{}],["The Hueycoatl","The Hueycoatl","Varlamore",66,"The Hueycoatl","The Hueycoatl/Strategies",["Children of the Sun"],{}],["Amoxliatl","Amoxliatl","Varlamore",3,"Amoxliatl","Amoxliatl/Strategies",["The Heart of Darkness"],{}],["Moons of Peril","Moons of Peril","Varlamore",53,"Moons of Peril","Moons of Peril/Strategies",["Perilous Moons"],{}],["Fortis Colosseum","Fortis Colosseum","Varlamore",31,"Fortis Colosseum","Fortis Colosseum/Strategies",["Children of the Sun"],{}],["Doom of Mokhaiotl","Doom of Mokhaiotl","Varlamore",28,"Doom of Mokhaiotl","Doom of Mokhaiotl/Strategies",["The Final Dawn"],{}],["TzTok-Jad","TzTok-Jad","TzHaar",79,"TzTok-Jad","",[],{}],["TzKal-Zuk","TzKal-Zuk","TzHaar",78,"TzKal-Zuk","",[],{}],["TzHaar-Ket-Rak's Challenges","TzHaar-Ket-Rak's Challenges","TzHaar",77,"TzHaar-Ket-Rak's Challenges","",[],{}],["Crystalline Hunllef","Crystalline Hunllef","Gauntlet and Nightmare",22,"Crystalline Hunllef","",["Song of the Elves"],{}],["Corrupted Hunllef","Corrupted Hunllef","Gauntlet and Nightmare",20,"Corrupted Hunllef","",["Song of the Elves"],{}],["The Nightmare","The Nightmare","Gauntlet and Nightmare",68,"The Nightmare","The Nightmare/Strategies",["Priest in Peril"],{}],["Phosani's Nightmare","Phosani's Nightmare","Gauntlet and Nightmare",57,"Phosani's Nightmare","Phosani's Nightmare/Strategies",["Priest in Peril"],{}],["Abyssal Sire","Abyssal Sire","Slayer bosses",1,"Abyssal Sire","Abyssal Sire/Strategies",[],{"Slayer":85}],["Alchemical Hydra","Alchemical Hydra","Slayer bosses",2,"Alchemical Hydra","Alchemical Hydra/Strategies",[],{"Slayer":95}],["Araxxor","Araxxor","Slayer bosses",4,"Araxxor","Araxxor/Strategies",["Priest in Peril"],{"Slayer":92}],["Cerberus","Cerberus","Slayer bosses",13,"Cerberus","Cerberus/Strategies",[],{"Slayer":91}],["Grotesque Guardians","Grotesque Guardians","Slayer bosses",40,"Grotesque Guardians","Grotesque Guardians/Strategies",[],{"Slayer":75}],["Kraken","Kraken","Slayer bosses",46,"Kraken","Kraken/Strategies",[],{"Slayer":87}],["Thermonuclear Smoke Devil","Thermonuclear Smoke Devil","Slayer bosses",72,"Thermonuclear Smoke Devil","",[],{"Slayer":93}],["Shellbane gryphon","Shellbane gryphon","Slayer bosses",62,"Shellbane gryphon","Shellbane gryphon/Strategies",["Troubled Tortugans"],{"Slayer":51}],["Callisto","Callisto","Wilderness",12,"Callisto","Callisto/Strategies",[],{}],["Venenatis","Venenatis","Wilderness",81,"Venenatis","Venenatis/Strategies",[],{}],["Vet'ion","Vet'ion","Wilderness",82,"Vet'ion","Vet'ion/Strategies",[],{}],["Chaos Elemental","Chaos Elemental","Wilderness",16,"Chaos Elemental","Chaos Elemental/Strategies",[],{}],["Chaos Fanatic","Chaos Fanatic","Wilderness",17,"Chaos Fanatic","Chaos Fanatic/Strategies",[],{}],["Crazy Archaeologist","Crazy Archaeologist","Wilderness",21,"Crazy Archaeologist","",[],{}],["Scorpia","Scorpia","Wilderness",60,"Scorpia","Scorpia/Strategies",[],{}],["Zulrah","Zulrah","Other bosses",89,"Zulrah","Zulrah/Strategies",["Regicide"],{}],["Vorkath","Vorkath","Other bosses",83,"Vorkath","Vorkath/Strategies",["Dragon Slayer II"],{}],["Phantom Muspah","Phantom Muspah","Other bosses",56,"Phantom Muspah","Phantom Muspah/Strategies",["Secrets of the North"],{}],["Yama","Yama","Other bosses",87,"Yama","Yama/Strategies",["A Kingdom Divided"],{}],["Royal Titans","Royal Titans","Other bosses",58,"Royal Titans","Royal Titans/Strategies",[],{}],["Tormented Demon","Tormented Demon","Other bosses",76,"Tormented Demon","Tormented Demon/Strategies",["While Guthix Sleeps"],{}],["Corporeal Beast","Corporeal Beast","Other bosses",19,"Corporeal Beast","Corporeal Beast/Strategies",[],{}],["Dagannoth Prime","Dagannoth Prime","Other bosses",23,"Dagannoth Prime","",[],{}],["Dagannoth Rex","Dagannoth Rex","Other bosses",24,"Dagannoth Rex","",[],{}],["Dagannoth Supreme","Dagannoth Supreme","Other bosses",25,"Dagannoth Supreme","",[],{}],["Kalphite Queen","Kalphite Queen","Other bosses",44,"Kalphite Queen","Kalphite Queen/Strategies",[],{}],["King Black Dragon","King Black Dragon","Other bosses",45,"King Black Dragon","King Black Dragon/Strategies",[],{}],["Sarachnis","Sarachnis","Other bosses",59,"Sarachnis","Sarachnis/Strategies",[],{}],["Giant Mole","Giant Mole","Other bosses",36,"Giant Mole","Giant Mole/Strategies",[],{}],["Barrows","Barrows","Other bosses",5,"Barrows","Barrows/Strategies",["Priest in Peril"],{}],["Skotizo","Skotizo","Other bosses",64,"Skotizo","Skotizo/Strategies",[],{}],["Deranged Archaeologist","Deranged Archaeologist","Other bosses",27,"Deranged Archaeologist","",[],{}],["Maggot King","Maggot King","Other bosses",52,"Maggot King","Maggot King/Strategies",["The Blood Moon Rises"],{}],["Mad Angel","Mad Angel","Other bosses",51,"Mad Angel","Mad Angel/Strategies",["Fallen From Grace"],{}],["Brutus","Brutus","Other bosses",10,"Brutus","Brutus/Strategies",["The Ides of Milk"],{}],["Scurrius","Scurrius","Other bosses",61,"Scurrius","Scurrius/Strategies",[],{}],["Bryophyta","Bryophyta","Other bosses",11,"Bryophyta","",[],{}],["Obor","Obor","Other bosses",55,"Obor","",[],{}],["Hespori","Hespori","Other bosses",42,"Hespori","Hespori/Strategies",[],{"Farming":65}],["The Mimic","The Mimic","Other bosses",67,"The Mimic","The Mimic/Strategies",[],{}],["Wintertodt","Wintertodt","Skilling bosses",85,"Wintertodt","Wintertodt/Strategies",[],{"Firemaking":50}],["Tempoross","Tempoross","Skilling bosses",65,"Tempoross","Tempoross/Strategies",[],{"Fishing":35}],["Zalcano","Zalcano","Skilling bosses",88,"Zalcano","Zalcano/Strategies",["Song of the Elves"],{"Mining":70,"Smithing":70}],["Galvek","Galvek","Quest rematches",33,"Galvek","",["Dragon Slayer II"],{}],["Glough","Glough","Quest rematches",38,"Glough","",["Monkey Madness II"],{}],["Fragment of Seren","Fragment of Seren","Quest rematches",32,"Fragment of Seren","",["Song of the Elves"],{}],["Aberrant Spectre","Aberrant Spectre","Monsters",0,"Aberrant Spectre","",[],{"Slayer":60}],["Basilisk Knight","Basilisk Knight","Monsters",6,"Basilisk Knight","Basilisk Knight/Strategies",["The Fremennik Exiles"],{"Slayer":60}],["Black Dragon","Black Dragon","Monsters",7,"Black Dragon","",[],{}],["Bloodveld","Bloodveld","Monsters",8,"Bloodveld","",[],{"Slayer":50}],["Brutal Black Dragon","Brutal Black Dragon","Monsters",9,"Brutal Black Dragon","",[],{}],["Demonic Gorilla","Demonic Gorilla","Monsters",26,"Demonic Gorilla","",["Monkey Madness II"],{}],["Fire Giant","Fire Giant","Monsters",30,"Fire Giant","",[],{}],["Gargoyle","Gargoyle","Monsters",34,"Gargoyle","",[],{"Slayer":75}],["Giants","Giants","Monsters",-1,"Giants' Den","",[],{}],["Greater Demon","Greater Demon","Monsters",39,"Greater Demon","",[],{}],["Hellhound","Hellhound","Monsters",41,"Hellhound","",[],{}],["Kurask","Kurask","Monsters",48,"Kurask","",[],{"Slayer":70}],["Lizardman Shaman","Lizardman Shaman","Monsters",50,"Lizardman Shaman","",[],{}],["Skeletal Wyvern","Skeletal Wyvern","Monsters",63,"Skeletal Wyvern","Skeletal Wyvern/Strategies",[],{"Slayer":72}],["Wyrm","Wyrm","Monsters",86,"Wyrm","",[],{"Slayer":62}],["None","Thralls","Monsters",-1,"Thrall","",[],{}]];
+const TIERS=['Easy','Medium','Hard','Elite','Master','Grandmaster'];
+const NEED=[41,169,436,1100,1965,2697];
+const TYPES=['Kill Count','Mechanical','Restriction','Perfection','Speed','Stamina'];
+const NMON=90; // tier icons follow the monster icons in atlas.png
+const FAM={ // multi-mode encounters: one tile, modes below
+  'Chambers of Xeric':[['Normal','Chambers of Xeric'],['Challenge','Chambers of Xeric: Challenge Mode']],
+  'Theatre of Blood':[['Entry','Theatre of Blood: Entry Mode'],['Normal','Theatre of Blood'],['Hard','Theatre of Blood: Hard Mode']],
+  'Tombs of Amascut':[['Entry','Tombs of Amascut: Entry Mode'],['Normal','Tombs of Amascut'],['Expert','Tombs of Amascut: Expert Mode']],
+  'The Gauntlet':[['Normal','Crystalline Hunllef'],['Corrupted','Corrupted Hunllef']],
+  'The Nightmare':[['Normal','The Nightmare'],["Phosani's",'Phosani\'s Nightmare']]};
+const IN_FAM={};for(const[f,ms]of Object.entries(FAM))for(const[,m]of ms)IN_FAM[m]=f;
+const M={};for(const r of MON)M[r[0]]={key:r[0],name:r[1],grp:r[2],ic:r[3],wiki:r[4],strat:r[5],q:r[6],s:r[7]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wurl=p=>'https://oldschool.runescape.wiki/w/'+encodeURIComponent(p.replace(/ /g,'_')).replace(/%2F/g,'/');
+const ico=(i,cls='')=>{if(i<0)return '';return `<span class="ico ${cls}" style="background-position:${-(i%16)*48}px ${-Math.floor(i/16)*48}px"></span>`};
+const tico=(t,cls='s')=>ico(NMON+t-1,cls);
+const fmt=n=>n.toLocaleString('en-GB');
+const CHECK='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 10.5l4 4 8-9"/></svg>';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const plain=s=>{const e=document.createElement('textarea');e.innerHTML=String(s||'').replace(/<sup[^>]*noprint[\s\S]*?<\/sup>/g,'').replace(/<\/?[a-z][^>]*>/gi,'').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1');return e.value};
+let T=[];            // tasks: {id,name,mon,desc,tier,type,comp,strat}
+let sync=ls.get('ca-sync',null); // {rsn,time,done:[ids],quests:{},levels:{}}
+const PN=n=>String(n||'').trim().toLowerCase().replace(/[\s_-]+/g,' '); // RuneScape names: case, spaces and underscores don't matter
+const CH={list:[],cur:null,data:null,stamp:null,gen:0,painted:false}; // character profiles, see below
+let man=ls.get('ca-manual',{});  // id -> true/false, overrides WikiSync
+const S=Object.assign({sel:null,mode:null,hideDone:true,doable:false,solo:false,types:[],tiers:[],sort:'easy',view:'boss',q:'',open:null,plan:false},ls.get('ca-ui',{}));
+if(S.tier&&!S.tiers.length)S.tiers=[S.tier];delete S.tier;if(S.status){S.hideDone=S.status!=='all';delete S.status}
+S.open=null;S.q='';
+const save=()=>ls.set('ca-ui',{sel:S.sel,mode:S.mode,hideDone:S.hideDone,doable:S.doable,solo:S.solo,types:S.types,tiers:S.tiers,sort:S.sort,view:S.view});
+let doneSet=new Set();
+const isDone=t=>man[t.id]!=null?man[t.id]:doneSet.has(t.id);
+function recompute(){doneSet=new Set(sync?sync.done:[]);indexQuests()}
+
+const qn=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+let QN={};const indexQuests=()=>{QN={};if(sync&&sync.quests)for(const[k,v]of Object.entries(sync.quests))QN[qn(k)]=v};
+function reqState(m){ // returns list of {txt,ok}
+  const out=[];if(!m)return out;
+  for(const q of m.q){const v=sync&&sync.quests?QN[qn(q)]:undefined;out.push({txt:q.replace(' - The Fallen Empire',''),ok:v==null?null:v===2})}
+  for(const[k,l]of Object.entries(m.s)){const v=sync&&sync.levels?sync.levels[k]:undefined;out.push({txt:l+' '+k,ok:v==null?null:v>=l})}
+  return out}
+const canDo=m=>reqState(m).every(r=>r.ok!==false);
+const monOf=t=>M[t.mon];
+
+function points(){let p=0;for(const t of T)if(isDone(t))p+=t.tier;return p}
+
+// ---------- left panel ----------
+function renderLeft(){
+  const p=points();
+  document.getElementById('ptsn').textContent=fmt(p);
+  let ti=NEED.findIndex(n=>p<n);
+  const nx=document.getElementById('next'),bar=document.getElementById('nextbar');
+  if(ti<0){nx.innerHTML='<b>Grandmaster complete.</b> Every task is done.';bar.style.width='100%'}
+  else{const prev=ti?NEED[ti-1]:0;nx.innerHTML=`${tico(ti+1)} <b>${fmt(NEED[ti]-p)}</b> points to ${TIERS[ti]}`;bar.style.width=((p-prev)/(NEED[ti]-prev)*100).toFixed(1)+'%'}
+  document.getElementById('tiers').innerHTML=TIERS.map((n,i)=>{
+    const ts=T.filter(t=>t.tier===i+1),d=ts.filter(isDone).length;const ok=p>=NEED[i];
+    return `<button class="tr" type="button" data-tier="${i+1}" aria-pressed="${S.tiers.includes(i+1)}" title="Show ${n} tasks (click more tiers to add them)">${tico(i+1,'m')}<span><span class="nm">${n} <small>${d}/${ts.length} tasks</small></span><span class="bar${d===ts.length?' g':''}"><i style="width:${ts.length?d/ts.length*100:0}%"></i></span></span><span class="rch${ok?' ok':''}">${ok?'Reward ✓':fmt(NEED[i])+' pts'}</span></button>`}).join('');
+  // plan to next tier
+  const pl=document.getElementById('plan');
+  if(ti<0){pl.innerHTML='All reward tiers reached.';return}
+  const need=NEED[ti]-p;const pk=planTasks(need);
+  const got=pk.reduce((a,t)=>a+t.tier,0);
+  pl.innerHTML=`<b>Quickest route to ${TIERS[ti]}</b><div class="small">${pk.length} task${pk.length===1?'':'s'} worth ${got} points, picking the ones most players have done${sync?' at bosses you can access':''}.</div><button class="btn${S.plan?' p':''}" type="button" id="planbtn">${S.plan?'Showing route':'Show this route'}</button>`;
+}
+function planTasks(need){
+  const pool=T.filter(t=>!isDone(t)&&canDo(monOf(t))).sort((a,b)=>b.comp-a.comp||a.tier-b.tier);
+  const out=[];let s=0;for(const t of pool){if(s>=need)break;out.push(t);s+=t.tier}return out}
+
+function renderFilters(){
+  document.getElementById('f-view').innerHTML=[['boss','Bosses'],['list','Task list']].map(([k,n])=>`<button type="button" data-view="${k}" aria-pressed="${S.view===k}">${n}</button>`).join('');
+  document.getElementById('f-type').innerHTML=TYPES.map((n,i)=>`<button class="ob" type="button" data-type="${i}" aria-pressed="${S.types.includes(i)}">${n}</button>`).join('');
+  document.getElementById('f-sort').innerHTML=[['easy','Most completed'],['pts','Points'],['tier','Tier']].map(([k,n])=>`<button class="ob" type="button" data-sort="${k}" aria-pressed="${S.sort===k}">${n}</button>`).join('');
+  const tg=(k,n,t)=>`<button class="tg" type="button" data-tog="${k}" aria-pressed="${!!S[k]}" title="${t}">${n}</button>`;
+  let bc='';if(S.sel){const m=M[S.mode||rep(S.sel)];bc=`<span class="fsep"></span><button class="bchip" type="button" id="selnone2" title="Show every boss again">${m&&m.ic>=0?ico(m.ic):''}${esc(FAM[S.sel]&&!S.mode?S.sel:(m?m.name:S.sel))} ✕</button>`}
+  const n=T.filter(t=>passFilters(t)&&(!S.sel||tileKey(t.mon)===S.sel)).length;
+  document.getElementById('fbar').innerHTML=tg('hideDone','Hide completed','Hide tasks you have done')+tg('doable','Only what I can do',sync?'Hide bosses whose quest or Slayer requirements you don\'t meet':'Load WikiSync to check requirements')+tg('solo','Solo only','Hide tasks that need a group (duo, trio, 4-scale, 5-scale)')
+    +'<span class="fsep"></span>'+TIERS.map((nm,i)=>`<button class="tb" type="button" data-tier="${i+1}" aria-pressed="${S.tiers.includes(i+1)}" title="${nm} tasks" aria-label="${nm}">${tico(i+1,'s')}</button>`).join('')
+    +bc+`<span class="fcount">${n} task${n===1?'':'s'}</span>`;
+}
+
+// ---------- task filtering ----------
+function matchQ(t){if(!S.q)return true;const q=S.q.toLowerCase();return (t.name+' '+t.desc+' '+(monOf(t)?.name||t.mon)).toLowerCase().includes(q)}
+const GROUP=/\((?:Duo|Trio|\d-scale)\)|group of \d|five or fewer players|three or fewer players/i;
+function passFilters(t,ignoreStatus){
+  if(S.tiers.length&&!S.tiers.includes(t.tier))return false;
+  if(S.solo&&GROUP.test(t.desc))return false;
+  if(S.types.length&&!S.types.includes(t.type))return false;
+  if(!ignoreStatus&&S.hideDone&&isDone(t))return false;
+  if(S.doable&&!canDo(monOf(t)))return false;
+  return matchQ(t)}
+const tileKey=m=>IN_FAM[m]||m;
+const rep=k=>FAM[k]?FAM[k].find(x=>x[0]==='Normal')[1]:k;
+function selTasks(forList){
+  if(S.plan&&!forList){const p=points();const ti=NEED.findIndex(n=>p<n);return ti<0?[]:planTasks(NEED[ti]-p)}
+  let ts=T.filter(t=>passFilters(t));
+  if(S.sel){ts=ts.filter(t=>tileKey(t.mon)===S.sel);if(S.mode)ts=ts.filter(t=>t.mon===S.mode)}
+  const so={easy:(a,b)=>b.comp-a.comp,pts:(a,b)=>b.tier-a.tier||b.comp-a.comp,tier:(a,b)=>a.tier-b.tier||b.comp-a.comp}[S.sort];
+  return ts.sort((a,b)=>(isDone(a)-isDone(b))||so(a,b))}
+
+// ---------- boss grid ----------
+function renderGrid(){
+  if(S.view==='list'){const ts=selTasks(true);const shown=ts.slice(0,300);
+    document.getElementById('grid').innerHTML=shown.length?`<div class="tasks">${shown.map(t=>taskRow(t,true)).join('')}</div>${ts.length>300?`<p class="small">Showing 300 of ${ts.length}. Narrow it with the filters above.</p>`:''}`:'<p class="empty">No tasks match these filters.</p>';return}
+  const groups=[];const seen=new Set();
+  for(const r of MON){const k=tileKey(r[0]);if(seen.has(k))continue;seen.add(k);
+    let g=groups.find(x=>x.n===r[2]);if(!g)groups.push(g={n:r[2],tiles:[]});g.tiles.push(k)}
+  const html=groups.map(g=>{
+    const tiles=g.tiles.map(k=>{
+      const keys=FAM[k]?FAM[k].map(x=>x[1]):[k];
+      const all=T.filter(t=>keys.includes(t.mon)&&passFilters(t,true));
+      if(!all.length)return '';
+      const d=all.filter(isDone).length,left=all.length-d;
+      const m=M[rep(k)];const lock=!keys.some(x=>canDo(M[x]));
+      if(S.doable&&lock)return '';
+      if(S.hideDone&&!left&&S.sel!==k)return '';
+      const nm=FAM[k]?k:m.name;
+      const ic=m.ic>=0?ico(m.ic):`<span class="ph">${esc(nm[0])}</span>`;
+      const ptsLeft=all.filter(t=>!isDone(t)).reduce((a,t)=>a+t.tier,0);
+      return `<button class="tile${left?'':' done'}${lock?' lock':''}" type="button" data-sel="${esc(k)}" aria-pressed="${S.sel===k}" title="${esc(nm)}: ${d} of ${all.length} done, ${ptsLeft} points left${lock?' (requirements not met)':''}"><span class="lft">${left?left+' left':'Done'}</span>${ic}<span class="nm">${esc(nm.replace(/^The /,''))}</span><span class="bar"><i style="width:${d/all.length*100}%"></i></span></button>`}).join('');
+    return tiles?`<div class="grp"><h3>${esc(g.n)}</h3><div class="tiles">${tiles}</div></div>`:''}).join('');
+  document.getElementById('grid').innerHTML=html||'<p class="empty">Nothing matches these filters.</p>';
+}
+
+// ---------- side: selected boss / task list ----------
+function taskRow(t,inList){
+  const d=isDone(t),mm=man[t.id]!=null,open=S.open===t.id;const m=monOf(t);
+  const showMon=inList?!S.sel:(!S.sel||S.plan);
+  return `<div class="tk${d?' d':''}"><div class="tkh">${tico(t.tier,'s')}
+  <button class="tkb" type="button" data-open="${t.id}" aria-expanded="${open}"><b>${esc(t.name)}</b>${showMon?` <span class="mon">· ${esc(m?m.name:t.mon)}</span>`:''}<div class="ds">${esc(t.desc)}</div>
+  <div class="meta"><span class="chip">${TYPES[t.type]}</span><span>${TIERS[t.tier-1]}, ${t.tier} pt${t.tier>1?'s':''}</span><span class="cp" title="Share of players with any combat achievement who have done this one">${t.comp}% done it <span class="bar"><i style="width:${t.comp}%"></i></span></span></div></button>
+  <button class="chk${mm?' man':''}" type="button" role="checkbox" data-tick="${t.id}" aria-checked="${d}" aria-label="Mark ${esc(t.name)} ${d?'not done':'done'}" title="${mm?'Set by hand. Right-click to go back to WikiSync':'Tick by hand'}">${CHECK}</button></div>
+  ${speedLine(t)}
+  ${open?`<div class="st">${t.strat?esc(t.strat):'The wiki has no strategy notes for this task yet.'}\n<a href="${wurl(t.page)}" target="_blank" rel="noopener">Open task on the wiki</a></div>`:''}</div>`}
+function renderSide(){
+  const el=document.getElementById('side');const ts=selTasks();
+  const shown=ts.slice(0,250);
+  const list=shown.length?`<div class="tasks">${shown.map(taskRow).join('')}</div>${ts.length>250?`<p class="small">Showing 250 of ${ts.length}. Pick a boss or filter to see the rest.</p>`:''}`:`<p class="empty">No tasks match. Try “All” under Show.</p>`;
+  if(S.plan){
+    const p=points(),ti=NEED.findIndex(n=>p<n);
+    el.innerHTML=`<div class="bh">${ti>=0?tico(ti+1,''):''}<div><h2>Route to ${ti>=0?TIERS[ti]:'Grandmaster'}</h2><div class="sub">Most-completed tasks first, until you have the points</div></div></div><div class="links"><a href="#" id="planoff">Back to bosses</a></div>`+list;return}
+  if(!S.sel&&S.view==='list'){el.innerHTML=summary(ts);return}
+  if(!S.sel){
+    const lab=[S.hideDone?'Tasks left':'All tasks',S.tiers.map(i=>TIERS[i-1]).join(', '),S.types.map(i=>TYPES[i]).join(', ')].filter(Boolean).join(' · ');
+    el.innerHTML=`<div class="bh"><div><h2>${esc(lab)}</h2><div class="sub">${ts.length} task${ts.length===1?'':'s'}, ${ts.filter(t=>!isDone(t)).reduce((a,t)=>a+t.tier,0)} points to gain. Pick a boss to focus.</div></div></div><div style="height:8px"></div>`+list;return}
+  const keys=FAM[S.sel]?FAM[S.sel].map(x=>x[1]):[S.sel];
+  const m=M[S.mode||rep(S.sel)];
+  const all=T.filter(t=>keys.includes(t.mon)&&(!S.mode||t.mon===S.mode));
+  const d=all.filter(isDone).length,pl=all.filter(t=>!isDone(t)).reduce((a,t)=>a+t.tier,0);
+  const rq=reqState(m);
+  const modes=FAM[S.sel]?`<div class="opts modes"><button class="ob" type="button" data-mode="" aria-pressed="${!S.mode}">All modes</button>${FAM[S.sel].map(([n,k])=>`<button class="ob" type="button" data-mode="${esc(k)}" aria-pressed="${S.mode===k}">${esc(n)}</button>`).join('')}</div>`:'';
+  const nm=FAM[S.sel]&&!S.mode?S.sel:m.name;
+  el.innerHTML=`<div class="bh">${m.ic>=0?ico(m.ic):''}<div><h2>${esc(nm)}</h2><div class="sub">${d} of ${all.length} done · ${pl} points left</div></div></div>
+  ${rq.length?`<div class="reqs">${rq.map(r=>`<span class="rq ${r.ok===true?'y':r.ok===false?'n':''}" title="${r.ok==null?'Load WikiSync to check':r.ok?'Met':'Not met yet'}">${esc(r.txt)}</span>`).join('')}</div>`:''}
+  ${modes}
+  <div class="links"><a href="${wurl(m.wiki)}" target="_blank" rel="noopener">Wiki page</a>${m.strat?`<a href="${wurl(m.strat)}" target="_blank" rel="noopener">Strategy guide</a>`:''}<a href="${wurl('Combat Achievements/All tasks')}" target="_blank" rel="noopener">All tasks on the wiki</a><a href="#" id="selnone">All bosses</a></div>`+gearCard()+list;
+}
+function summary(ts){
+  const pts=ts.filter(t=>!isDone(t)).reduce((a,t)=>a+t.tier,0);
+  const by=new Map();for(const t of ts){const k=tileKey(t.mon);const o=by.get(k)||{n:0,p:0};o.n++;if(!isDone(t))o.p+=t.tier;by.set(k,o)}
+  const L=[...by].sort((a,b)=>b[1].p-a[1].p||b[1].n-a[1].n).slice(0,40);const max=L.length?L[0][1].p||1:1;
+  const tc=TIERS.map((n,i)=>ts.filter(t=>t.tier===i+1).length);
+  return `<div class="bh"><div><h2>${ts.length} task${ts.length===1?'':'s'} shown</h2><div class="sub">${pts} points on offer. Click a boss to see only its tasks and check your gear.</div></div></div>
+  <h3>By tier</h3><div class="opts">${TIERS.map((n,i)=>tc[i]?`<button class="ob" type="button" data-tier="${i+1}" aria-pressed="${S.tiers.includes(i+1)}">${tico(i+1,'s')} ${tc[i]}</button>`:'').join('')}</div>
+  <h3>Where your tasks are</h3>${L.map(([k,o])=>{const m=M[rep(k)];return `<button class="sumr" type="button" data-sel="${esc(k)}">${m&&m.ic>=0?ico(m.ic):'<span></span>'}<span>${esc(FAM[k]?k:(m?m.name:k))}<span class="bar"><i style="width:${o.p/max*100}%"></i></span></span><small>${o.n} · ${o.p} pts</small></button>`}).join('')}`}
+function render(){renderLeft();renderFilters();renderGrid();renderSide()}
+
+// ---------- calculator engine (hub copy of the DPS calculator in an iframe) ----------
+let calcFrame=null,calcP=null;
+const HUB=window.HUB={
+  calc(){if(calcP)return calcP;
+    calcP=new Promise((res,rej)=>{HUB._calcLoaded=c=>c.ready().then(res);
+      calcFrame=document.createElement('iframe');calcFrame.src='calc/index.html';calcFrame.title='DPS calculator';
+      document.getElementById('p-calc').appendChild(calcFrame);
+      setTimeout(()=>rej(new Error('The calculator did not load')),60000)});
+    return calcP},
+  tab(id){showTab(id)},
+  sync:()=>sync,
+  register(){} // modules live in their own pages for now (upgrades/)
+};
+function showTab(id){
+  for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-pressed',b.dataset.tab===id);
+  document.getElementById('p-ca').classList.toggle('hide',id!=='ca');
+  for(const k of['upg','loot','calc'])document.getElementById('p-'+k).classList.toggle('hide',id!==k);
+  if(id==='calc')HUB.calc().then(c=>{try{c.raw.paint()}catch(e){}}).catch(()=>{});
+  if(id==='ca')try{/* bank or its excluded items changed in the calculator: gear checks re-run */const b=(localStorage.getItem('dps-bank')||'')+'|'+(localStorage.getItem('dps-bank-ex')||'');if(b!==showTab.bk){if(showTab.bk!==undefined){GS.res={};renderSide()}showTab.bk=b}bankLabel()}catch(e){}
+  if(id==='upg'&&!document.querySelector('#p-upg iframe')){HUB.calc().catch(()=>{});
+    fetch('upgrades/index.html',{method:'HEAD'}).then(r=>{if(!r.ok)throw 0;const f=document.createElement('iframe');f.src='upgrades/index.html';f.title='Upgrade path';document.getElementById('p-upg').appendChild(f)})
+    .catch(()=>{document.getElementById('p-upg').innerHTML='<p class="empty">The Ironman upgrade path is being built and will appear here.</p>'})}
+  if(id==='loot'&&!document.querySelector('#p-loot iframe')){const f=document.createElement('iframe');f.src='loot/index.html';f.title='Boss loot';document.getElementById('p-loot').appendChild(f)}
+  ls.set('hub-tab',id)}
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab)});
+
+// ---------- gear check ----------
+const SLAYB=new Set(['Abyssal Sire','Alchemical Hydra','Araxxor','Cerberus','Grotesque Guardians','Kraken','Thermonuclear Smoke Devil','Shellbane gryphon']);
+const NOEST=/levels 1-8|5-scale|4-scale|Trio|Duo|all three|group|Complete|Colosseum|Gauntlet|challenge/i;
+const GS={src:ls.get('hub-src','bank'),form:{},res:{},busy:null,forms:{}};
+function parseTarget(d){let m,s=null;
+  if(m=d.match(/(\d+)\s*(?:minutes?|mins?)\s*(?:and\s*)?(\d+)\s*seconds?/i))s=+m[1]*60+ +m[2];
+  else if(m=d.match(/(\d+):(\d\d)/))s=+m[1]*60+ +m[2];
+  else if(m=d.match(/(\d+)\s*seconds?/i))s=+m[1];
+  else if(m=d.match(/(\d+)\s*(?:minutes?|mins?)\b/i))s=+m[1]*60;
+  if(s==null)return null;const k=d.match(/(\d+)\s*(?:times|kills)/i);const n=k?+k[1]:1;return {s,n,per:s/n}}
+const fmtT=x=>x==null?'never':x>=60?Math.floor(x/60)+':'+String(Math.round(x%60)).padStart(2,'0'):x.toFixed(1)+'s';
+const gkey=(mon,src)=>mon+'|'+src;
+function bossKeys(){return FAM[S.sel]?(S.mode?[S.mode]:[rep(S.sel)]):[S.sel]}
+function curForms(){const k=bossKeys()[0];return GS.forms[k]}
+function estFor(caMon){ // seconds per kill with best setups for every form, or null if not run yet
+  const fs=GS.forms[caMon];if(!fs||!fs.length)return null;let t=0;
+  for(const f of fs){const r=GS.res[gkey(f.name,GS.src)];if(!r)return null;const b=bestOf(r);if(!b||b.ttk==null)return {never:true};t+=b.ttk}
+  return {t}}
+const bestOf=r=>r&&r.results?r.results.reduce((a,x)=>!x.note&&(!a||x.dps>a.dps)?x:a,null):null;
+function speedLine(t){
+  if(t.type!==4)return '';const tg=parseTarget(t.desc);if(!tg)return '';
+  const pre=`<div class="meta" style="padding:0 8px 8px 44px">Target ${fmtT(tg.s)}${tg.n>1?` for ${tg.n} kills (${fmtT(tg.per)} each)`:''}`;
+  if(NOEST.test(t.desc)||!M[t.mon]||['Barrows','Moons of Peril','TzTok-Jad','TzKal-Zuk','Wintertodt','Tempoross','Galvek','Glough','Fragment of Seren'].includes(t.mon))return pre+' · whole run, not just the boss fight</div>';
+  const e=estFor(t.mon);
+  if(!e)return pre+` <button class="ob tchk" type="button" data-gc="${esc(t.mon)}">Check my time</button></div>`;
+  if(e.never)return pre+' <span class="vd bad">Can’t damage it with this gear</span></div>';
+  const r=e.t/tg.per;const [c,l]=r<=.6?['ok','Comfortable']:r<=.85?['mid','Doable with clean play']:r<=1?['mid','Very tight']:['bad','Too slow with this gear'];
+  return pre+` · your damage alone: ${fmtT(e.t)}${tg.n>1?' a kill':''} <span class="vd ${c}" title="Damage-only estimate: real kills add phases, walking and downtime">${l}</span></div>`}
+function gearCard(){
+  const keys=bossKeys();const ca=keys[0];
+  const fs=GS.forms[ca];
+  const src=`<div class="opts" role="group" aria-label="Gear from"><button class="ob" type="button" data-gsrc="bank" aria-pressed="${GS.src==='bank'}">My bank</button><button class="ob" type="button" data-gsrc="all" aria-pressed="${GS.src==='all'}">All items</button></div>`;
+  if(fs&&!fs.length)return `<div class="gc"><h4>Gear check</h4><p class="small" style="margin:6px 0 0">The calculator has no fightable version of this one.</p></div>`;
+  if(!fs)return `<div class="gc"><h4>Gear check <button class="btn p tchk" type="button" data-gc="${esc(ca)}">Find my best setup</button></h4><p class="small" style="margin:6px 0 0">Finds the highest-damage gear ${GS.src==='bank'?'from your bank':'from every item'} for each combat style, with kill times${keys.length?'':''}.</p>${src}</div>`;
+  const fi=Math.min(GS.form[ca]||0,fs.length-1);const f=fs[fi];
+  const forms=fs.length>1?`<div class="opts">${fs.map((x,i)=>`<button class="ob" type="button" data-gform="${i}" aria-pressed="${i===fi}">${esc(x.label)}</button>`).join('')}</div>`:'';
+  const r=GS.res[gkey(f.name,GS.src)];
+  let body;
+  if(GS.busy===gkey(f.name,GS.src))body='<p class="small"><span class="spin"></span> Working out the best setup…</p>';
+  else if(!r)body=`<p class="small"><button class="btn p tchk" type="button" data-gc="${esc(ca)}">Find best setup</button></p>`;
+  else if(r.error)body=`<p class="small">${esc(r.error)}</p>`;
+  else{const b=bestOf(r);
+    body=`<div class="gres">${r.results.map(x=>`<div class="grow${x===b?' b':''}"><b>${x.style[0].toUpperCase()+x.style.slice(1)}</b>${x.note?`<span style="grid-column:2/-1" class="small">${esc(x.note)}</span>`:`<span>${x.dps.toFixed(2)}<small>DPS</small></span><span>${fmtT(x.ttk)}<small>kill time</small></span><span>${x.max}<small>max hit</small></span>`}</div>`).join('')}</div>
+    ${b?`<div class="gear" title="Best setup: ${b.style}">${b.gear.map(g=>`<span class="gi" title="${esc(g.name)}">${g.icon>=0?`<span class="cico" style="background-position:-${(g.icon%64)*36}px -${Math.floor(g.icon/64)*32}px"></span>`:''}</span>`).join('')}</div>`:''}
+    <div class="row" style="margin-bottom:0"><button class="btn tchk" type="button" data-gopen="${esc(f.name)}">Open in calculator</button><span class="small">${r.source==='bank'?'From your bank':'From every item'}${GS.src==='bank'&&r.source==='all'?' (no bank loaded yet)':''} · ${sync&&sync.levels?'your WikiSync levels':'99 combat stats'} · against ${esc(f.name)}</span></div>`}
+  return `<div class="gc"><h4>Gear check</h4>${src}${forms}${body}</div>`}
+async function runGear(ca,all){
+  const P=HUB.calc(),c=await P;if(P!==calcP)return;
+  if(!GS.forms[ca])GS.forms[ca]=c.resolve(ca);
+  const fs=GS.forms[ca];const list=all?fs:[fs[Math.min(GS.form[ca]||0,fs.length-1)]].filter(Boolean);
+  for(const f of list){const k=gkey(f.name,GS.src);if(GS.res[k])continue;
+    GS.busy=k;renderSide();await new Promise(r=>setTimeout(r,30));if(P!==calcP)return;
+    try{GS.res[k]=c.best({monster:f.name,style:'best',src:GS.src,slay:SLAYB.has(ca),levels:sync&&sync.levels})}catch(e){GS.res[k]={error:'The calculator hit a problem with this monster.'}}
+    GS.busy=null}
+  renderSide()}
+
+// ---------- events ----------
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,a');if(!b)return;const ds=b.dataset;
+  if(ds.sel!=null){S.sel=S.sel===ds.sel?null:ds.sel;S.mode=null;S.plan=false;S.open=null;save();render();if(innerWidth<=1100&&S.sel)document.querySelector('.c3').scrollIntoView({behavior:'smooth'});return}
+  if(ds.mode!=null){S.mode=ds.mode||null;save();renderSide();return}
+  if(ds.tier){const v=+ds.tier;S.tiers=S.tiers.includes(v)?S.tiers.filter(x=>x!==v):[...S.tiers,v].sort();S.plan=false;save();render();return}
+  if(ds.view){S.view=ds.view;S.plan=false;S.open=null;save();render();return}
+  if(ds.tog){S[ds.tog]=!S[ds.tog];S.plan=false;save();render();return}
+  if(b.id==='selnone2'){S.sel=null;S.mode=null;save();render();return}
+  if(ds.type!=null){const v=+ds.type;S.types=S.types.includes(v)?S.types.filter(x=>x!==v):[...S.types,v];S.plan=false;save();render();return}
+  if(ds.sort){S.sort=ds.sort;save();renderFilters();renderSide();return}
+  if(ds.open){const v=+ds.open;S.open=S.open===v?null:v;if(S.view==='list')renderGrid();renderSide();return}
+  if(ds.tick){const id=+ds.tick;const t=T.find(x=>x.id===id);const now=!isDone(t);if(now===doneSet.has(id))delete man[id];else man[id]=now;ls.set('ca-manual',man);render();return}
+  if(ds.gc!=null){const ca=ds.gc;const isTask=b.closest('.tk');runGear(ca,!!isTask).catch(()=>{GS.busy=null;document.getElementById('side').insertAdjacentHTML('afterbegin','<p class="small">The calculator could not load. Reload the page to try again.</p>')});return}
+  if(ds.gsrc){GS.src=ds.gsrc;ls.set('hub-src',GS.src);renderSide();return}
+  if(ds.gform!=null){const ca=bossKeys()[0];GS.form[ca]=+ds.gform;renderSide();if(GS.forms[ca])runGear(ca,false);return}
+  if(ds.gopen){HUB.calc().then(c=>{const r=GS.res[gkey(ds.gopen,GS.src)];c.best({monster:ds.gopen,style:'best',src:GS.src,slay:SLAYB.has(bossKeys()[0]),levels:sync&&sync.levels,keep:true});c.show()});return}
+  if(b.id==='planbtn'){S.plan=!S.plan;S.open=null;render();return}
+  if(b.id==='planoff'||b.id==='selnone'){e.preventDefault();S.plan=false;S.sel=null;S.mode=null;save();render();return}
+});
+document.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-tick]');if(!b)return;const id=+b.dataset.tick;if(man[id]!=null){e.preventDefault();delete man[id];ls.set('ca-manual',man);render()}});
+let qt;document.getElementById('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim();renderFilters();renderGrid();renderSide()},120)});
+
+// ---------- WikiSync ----------
+const dlg=document.getElementById('dlg'),rsnI=document.getElementById('rsn'),msg=document.getElementById('msg'),link=document.getElementById('synclink');
+const syncUrl=r=>'https://sync.runescape.wiki/runelite/player/'+encodeURIComponent(r.trim())+'/STANDARD';
+function setMsg(t,err){msg.textContent=t;msg.className=err?'err':''}
+let pasteEl0;function updLink(){link.textContent='Load';link.removeAttribute('target');link.href='#'}
+rsnI.addEventListener('input',updLink);
+function openSync(){rsnI.value=CH.cur||sync?.rsn||ls.get('ca-rsn','');updLink();charNote();setMsg('');dlg.showModal?dlg.showModal():dlg.setAttribute('open','')}
+document.getElementById('syncstate').onclick=openSync;
+// desktop app: one quiet button. With a saved name it just refreshes; the first time it asks for the name.
+document.getElementById('syncbtn').onclick=async()=>{const b=document.getElementById('syncbtn'),r=CH.cur||sync?.rsn||ls.get('ca-rsn','');if(!r){openSync();return}
+  b.disabled=true;b.textContent='Updating…';const ex=await refreshChars(true);const ok=await nativeSync(r,true)||ex;b.disabled=false;b.textContent=ok?'Updated':'Couldn’t update';setTimeout(()=>b.textContent='Update',2000)};
+document.getElementById('closebtn').onclick=()=>dlg.close();
+function accept(j,rsn){
+  if(!j||!Array.isArray(j.combat_achievements))throw new Error('That doesn’t look like WikiSync data. It should start with {"username":');
+  setWiki(j,rsn);
+  setMsg(`Loaded ${sync.done.length} completed tasks for ${sync.rsn}.`);setTimeout(()=>dlg.close(),700)}
+// Offline desktop app: main process fetches WikiSync for us (window.hubNative.wikisync), so no copy-paste and auto-refresh on start.
+const NATIVE=window.hubNative&&typeof window.hubNative.wikisync==='function';
+async function nativeSync(r,quiet){try{const j=await window.hubNative.wikisync(r);if(j&&j.code==='NO_USER_DATA'){if(!quiet)setMsg('WikiSync has no data for that name yet. Log in with the WikiSync plugin on in RuneLite, then try again.',true);return}
+  if(quiet){if(j&&Array.isArray(j.combat_achievements)){if(CH.cur&&PN(r)!==PN(CH.cur))return false;setWiki(j,r);return true}return false}
+  else accept(j,r)}catch(e){if(!quiet)setMsg('Couldn’t reach WikiSync. Check your internet and try again.',true);return false}}
+if(NATIVE){link.removeAttribute('target');link.href='#';document.getElementById('syncbtn').classList.remove('hide')}
+else{document.getElementById('rsnrow').classList.add('hide');document.getElementById('webnote').classList.remove('hide');
+  document.getElementById('dlg').querySelector('p.small').classList.add('hide');document.querySelector('#dlg h2').textContent='Your progress'}
+link.addEventListener('click',async e=>{if(NATIVE){e.preventDefault();const r=rsnI.value.trim();if(!r){setMsg('Enter your RuneScape name first.',true);return}ls.set('ca-rsn',r);setMsg('Loading…');nativeSync(r,false);return}e.preventDefault()});
+const pasteEl=document.getElementById('paste');
+function usePaste(){
+  const v=pasteEl.value.trim();if(!v)return;
+  try{const s=v.slice(v.indexOf('{'),v.lastIndexOf('}')+1);const j=JSON.parse(s);if(j.code==='NO_USER_DATA')throw new Error('WikiSync has no data for that name yet. Log in with the plugin on, then copy it again.');accept(j,rsnI.value)}catch(e){setMsg(e.message.startsWith('That')||e.message.startsWith('WikiSync')?e.message:'Couldn’t read that as WikiSync data.',true)}}
+pasteEl.addEventListener('paste',()=>setTimeout(usePaste,0));pasteEl.addEventListener('input',()=>{clearTimeout(pasteEl._t);pasteEl._t=setTimeout(usePaste,400)});
+document.getElementById('clearbtn').onclick=()=>{if(CH.cur&&forgetChar())return;sync=null;man={};ls.set('ca-sync',null);ls.set('ca-manual',{});recompute();updState();render();setMsg('Cleared.')};
+function updState(){const el=document.getElementById('syncstate');
+  if(CH.data){const d=new Date(sync&&sync.time);el.textContent=(isNaN(d)?'':'Updated '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}))+(CH.data.items?'':' · Open your bank in game to load it');return}
+  if(!sync){el.textContent=window.hubNative?'Not synced':'Ticking tasks by hand';return}
+  const dt=new Date(sync.time);el.textContent=`${sync.rsn} · synced ${isNaN(dt)?'':dt.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+dt.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}`;
+}
+
+// ---------- bank ----------
+const bdlg=document.getElementById('bdlg'),bmsg=document.getElementById('bmsg');
+function bankLabel(){let n=0;try{n=JSON.parse(localStorage.getItem('dps-bank')||'[]').length}catch(e){}document.getElementById('bankbtn').textContent=n?`My bank (${n})`:'My bank'}
+document.getElementById('bankbtn').onclick=()=>{const from=ls.get('hub-tab','ca');HUB.calc().then(c=>{if(!c.openBank)throw 0;c.openBank(from)}).catch(()=>bankDlg())};
+function bankDlg(){bankLabel();bmsg.textContent=document.getElementById('bankbtn').textContent==='My bank'?'No bank loaded yet.':'Bank loaded. Paste a new export to replace it.';bdlg.showModal?bdlg.showModal():bdlg.setAttribute('open','')}
+document.getElementById('bclose').onclick=()=>bdlg.close();
+document.getElementById('buse').onclick=async()=>{const v=document.getElementById('bpaste').value;if(!v.trim()){bmsg.textContent='Paste your Bank Memory export first.';return}
+  bmsg.innerHTML='<span class="spin"></span> Reading your bank…';
+  try{const c=await HUB.calc();const r=c.setBank(v);if(!r.count){bmsg.textContent='No gear found in that. Copy the bank again from Bank Memory and paste the whole thing.';return}
+    GS.res={};bankLabel();renderSide();bmsg.textContent=`Saved ${r.count} gear items from your bank.`;setTimeout(()=>bdlg.close(),800)}catch(e){bmsg.textContent='The calculator could not load. Reload the page to try again.'}};
+document.getElementById('bclear').onclick=async()=>{try{const c=await HUB.calc();c.clearBank()}catch(e){try{localStorage.setItem('dps-bank','[]')}catch(_){}}GS.res={};bankLabel();renderSide();bmsg.textContent='Bank forgotten.'};
+bankLabel();
+
+// ---------- characters (RuneLite Character Exporter) ----------
+// The active character's state lives in the normal storage keys below, so every tool reads it as before.
+// The other characters' state is parked under prof:<name>. Desktop app: the files are read straight from .runelite. Web: the player loads them.
+const PKEYS=['ca-sync','ca-ws','ca-manual','ca-rsn','ca-bankkey','ca-lvkey','dps2','dps1pins','dps-cmp','dps-bank','dps-bank-ex','dps-bank-mats','dps-bank-exp','dps-loadouts','iup:state','iup:res','iup:kt'];
+const CNAT=!!(window.hubNative&&typeof window.hubNative.characters==='function');
+const CFILES=['character','combat_achievements','quests','bank','equipment','inventory'];
+const raw={get(k){try{return localStorage.getItem(k)}catch(e){return null}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const charEl=id=>document.getElementById(id);
+CH.cur=raw.get('hub-prof');
+function remember(n){const L=ls.get('hub-profs',[]);if(!L.some(x=>PN(x)===PN(n))){L.push(n);ls.set('hub-profs',L)}}
+function setCur(n){CH.cur=n;try{localStorage.setItem('hub-prof',n)}catch(e){}remember(n)}
+// Park the live state under its owner, then bring in the next character's. Nothing is replaced unless the parked copy was saved.
+function swapStore(next){
+  if(CH.cur){const o={};for(const k of PKEYS){const v=raw.get(k);if(v!=null)o[k]=v}
+    try{localStorage.setItem('prof:'+PN(CH.cur),JSON.stringify(o))}catch(e){return false}}
+  let o={};try{o=JSON.parse(raw.get('prof:'+PN(next))||'{}')||{}}catch(e){}
+  for(const k of PKEYS)raw.del(k);raw.del('prof:'+PN(next));
+  for(const k of PKEYS)if(o[k]!=null)try{localStorage.setItem(k,o[k])}catch(e){}
+  if(o['dps-bank']==null)ls.set('dps-bank',[]); // a new character starts with an empty bank, never someone else's
+  return true}
+// Throw away every page that holds the old character in memory, then read the new one.
+function reloadState(){
+  CH.gen++;charBusy=null;CH.data=null;CH.stamp=null;calcP=null;calcFrame=null;
+  sync=ls.get('ca-sync',null);man=ls.get('ca-manual',{})||{};GS.res={};GS.busy=null;S.plan=false;S.open=null;showTab.bk=undefined;
+  recompute();updState();bankLabel();render();paintChars()}
+function dropFrames(){for(const k of['calc','upg','loot'])charEl('p-'+k).innerHTML=''}
+function switchChar(name){
+  if(PN(name)===PN(CH.cur))return true;
+  dropFrames();const ok=swapStore(name);if(ok)setCur(name);
+  reloadState();showTab(ls.get('hub-tab','ca'));
+  if(!ok){charEl('syncstate').textContent='Not enough browser storage to switch character';refreshChars();return false}
+  refreshChars();setTimeout(autoWiki,1500);return true}
+function paintChars(){
+  const sel=charEl('charsel'),names=CH.list.map(x=>x.name);
+  for(const n of ls.get('hub-profs',[]))if(!names.some(x=>PN(x)===PN(n)))names.push(n);
+  names.sort((a,b)=>a.localeCompare(b));
+  sel.innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  const cur=names.find(n=>PN(n)===PN(CH.cur));if(cur)sel.value=cur;
+  sel.classList.toggle('hide',!names.length||!CH.cur);charEl('charload').classList.toggle('hide',CNAT)}
+// exported files -> {name,at,done,quests,levels,items,worn}. Parts the plugin hasn't written yet are null.
+function readExport(f,name){
+  const c={name:String((f.character&&f.character.account_name)||name||''),at:{},v:2,done:null,quests:null,levels:null,items:null,worn:[]};
+  // Match by id, never by name: the ids are the game's own (same as WikiSync), but plugin 0.6.0 puts the wrong names on them.
+  const ca=f.combat_achievements;if(ca&&ca.tiers){const own=new Set(T.map(t=>t.id)),L=Object.values(ca.tiers).flatMap(t=>t.tasks||[]).filter(x=>own.has(x.id));
+    if(L.length){c.done=L.filter(x=>x.complete).map(x=>x.id);c.at.ca=ca.exported_at}}
+  if(f.quests&&Array.isArray(f.quests.quests)){c.quests={};for(const q of f.quests.quests)c.quests[q.name]=q.state==='FINISHED'?2:q.state==='IN_PROGRESS'?1:0}
+  if(f.character&&f.character.stats){c.levels={};for(const[k,v]of Object.entries(f.character.stats))c.levels[k]=v.real_level;c.at.char=f.character.exported_at}
+  const rows=x=>x&&Array.isArray(x.items)?x.items.filter(i=>i&&i.quantity>0).map(i=>[i.id,i.name,i.quantity]):null;
+  c.items=rows(f.bank);if(c.items)c.at.bank=f.bank.exported_at;
+  c.worn=[...(rows(f.equipment)||[]),...(rows(f.inventory)||[])];
+  return c}
+// export + WikiSync -> sync. A finished task never becomes unfinished, so one that either source has counts as done.
+// WikiSync also covers new bosses the plugin doesn't know and anything it hasn't exported.
+function mergeProgress(c){
+  let ws=ls.get('ca-ws',null);
+  if(!ws&&sync&&sync.src!=='export'&&PN(sync.rsn)===PN(c.name)){ws={done:sync.done,quests:sync.quests,levels:sync.levels,time:sync.time};ls.set('ca-ws',ws)}
+  return {rsn:c.name,time:c.at.ca||c.at.char||(ws&&ws.time)||'',src:'export',
+    done:[...new Set([...(c.done||[]),...(ws?ws.done:[])])].sort((a,b)=>a-b),
+    quests:c.quests||(ws&&ws.quests)||{},levels:c.levels||(ws&&ws.levels)||{}}}
+function applyProgress(c){
+  const nx=mergeProgress(c),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),o=sync||{};
+  const lv=!same(o.levels,nx.levels),ch=lv||!same(o.done,nx.done)||!same(o.quests,nx.quests);
+  sync=nx;ls.set('ca-sync',sync);if(lv)GS.res={};if(ch||!CH.painted){recompute();render()}CH.painted=true;updState()}
+async function applyChar(c){
+  const gen=CH.gen;CH.data=c;applyProgress(c);
+  const own=c.items?[...c.items,...c.worn]:null;
+  const bk=own?[...new Set(own.map(r=>r[0]))].sort((a,b)=>a-b).join(','):null;
+  const lk=c.levels?['Attack','Strength','Ranged','Magic','Hitpoints'].map(k=>c.levels[k]||0).join(','):null;
+  const nb=bk!=null&&bk!==ls.get('ca-bankkey',null),nl=lk!=null&&lk!==ls.get('ca-lvkey',null);
+  if(!nb&&!nl)return;
+  const cal=await HUB.calc();if(gen!==CH.gen)return;
+  if(nl){cal.setLevels(c.levels);ls.set('ca-lvkey',lk)}
+  if(nb){const r=cal.setBankItems(own);ls.set('ca-bankkey',bk);bankLabel();if(r.changed){GS.res={};renderSide()}}}
+// Where exports come from: the desktop app's main process, or the files loaded into this browser.
+async function listChars(){if(CNAT)return window.hubNative.characters();
+  return Object.values(ls.get('hub-chars',{})).map(c=>({name:c.name,folder:c.name,stamp:c.stamp,last:c.stamp})).sort((a,b)=>b.last-a.last)}
+async function readChar(x){if(CNAT){const r=await window.hubNative.character(x.folder);return {c:readExport(r.files,r.name),stamp:r.stamp}}
+  const c=ls.get('hub-chars',{})[PN(x.name)];return {c,stamp:c.stamp}}
+let charBusy=null;
+function refreshChars(force){return charBusy=(charBusy||Promise.resolve()).then(()=>refreshNow(force)).catch(()=>false)}
+async function refreshNow(force){
+  const before=JSON.stringify(CH.list.map(x=>x.name));CH.list=await listChars();
+  if(CH.list.length&&!CH.cur){ // first run: what is already in the app belongs to the WikiSync name, or else the character played last
+    const r=sync?.rsn||ls.get('ca-rsn','');const m=r&&CH.list.find(x=>PN(x.name)===PN(r));setCur(m?m.name:r||CH.list[0].name);paintChars()}
+  if(JSON.stringify(CH.list.map(x=>x.name))!==before||!CH.painted)paintChars();
+  const x=CH.list.find(x=>PN(x.name)===PN(CH.cur));if(!x)return false;
+  if(x.stamp===CH.stamp&&!force)return true;
+  const gen=CH.gen,{c,stamp}=await readChar(x);if(gen!==CH.gen)return false;
+  if(force)ls.set('ca-bankkey',null);
+  await applyChar(c);if(gen===CH.gen)CH.stamp=stamp;return true}
+// Characters loaded into a browser before ids were used have their ticks on the wrong tasks. The list kept the file's order, which is the id.
+function fixStored(){const all=ls.get('hub-chars',{});let ch=false;
+  for(const c of Object.values(all)){if(c.v===2)continue;ch=true;c.v=2;const d=new Set(c.done||[]);c.done=c.done&&(c.listed||[]).length===637?c.listed.flatMap((id,i)=>d.has(id)?[i]:[]):null;delete c.listed}
+  if(ch)ls.set('hub-chars',all)}
+function startChars(){fixStored();paintChars();refreshChars();
+  if(CNAT){setInterval(()=>{if(!document.hidden)refreshChars()},10000);addEventListener('focus',()=>refreshChars())}}
+// WikiSync for the active character (a name typed in the dialog that isn't the active character becomes its own profile)
+function setWiki(j,rsn){
+  const name=rsn||j.username||'';if(CH.cur&&name&&PN(name)!==PN(CH.cur)){const m=CH.list.find(x=>PN(x.name)===PN(name));if(!switchChar(m?m.name:name))throw new Error('Not enough browser storage to add another character.')}
+  const w={done:j.combat_achievements.map(Number),quests:j.quests||{},levels:j.levels||{},time:j.timestamp||new Date().toISOString()};
+  ls.set('ca-ws',w);if(name)ls.set('ca-rsn',name);
+  if(CH.data){applyProgress(CH.data);return}
+  sync=Object.assign({rsn:j.username||name},w);ls.set('ca-sync',sync);GS.res={};recompute();updState();render()}
+function autoWiki(){const r=CH.cur?ls.get('ca-rsn',''):(sync?.rsn||ls.get('ca-rsn',''));if(NATIVE&&r)nativeSync(r,true)}
+function charNote(){CH.forget=null;paintLoc().catch(()=>{});const n=charEl('charnote'),d=CH.data;n.classList.toggle('hide',!CNAT&&!d);
+  const t=x=>{const v=new Date(x);return isNaN(v)?'not saved yet':v.toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+  n.innerHTML=d?`<b>${esc(d.name)}</b> comes from the RuneLite Character Export plugin. Combat achievements: ${t(d.at.ca)}. Levels: ${t(d.at.char)}. Bank: ${d.items?t(d.at.bank):'not saved yet, open your bank in game once'}.${CNAT?' WikiSync below adds any finished tasks the plugin is missing.':''}`
+    :'Have the RuneLite <b>Character Export</b> plugin? Log in and open your bank once, and your characters appear here by themselves.'}
+// Desktop app: where the plugin's files are read from. Only needed when RuneLite isn't in its normal place.
+async function paintLoc(f){if(!CNAT||!window.hubNative.folder)return;f=f||await window.hubNative.folder();
+  charEl('cpath').textContent=f.path;charEl('cnorm').classList.toggle('hide',!f.custom);charEl('charloc').classList.remove('hide')}
+async function pickLoc(std){let f;try{f=await window.hubNative.pickFolder(std)}catch(e){setMsg('That folder could not be opened.',true);return}
+  if(!f.ok){if(f.none)setMsg('No exported characters in that folder. Choose the character-exporter folder inside .runelite.',true);return}
+  CH.stamp=null;await refreshChars();
+  if(CH.list.length&&!CH.list.some(x=>PN(x.name)===PN(CH.cur))){switchChar(CH.list[0].name);await refreshChars()}
+  await paintLoc(f);charNote();setMsg(CH.list.length?'Found '+CH.list.map(x=>x.name).join(', ')+'.':'No exported characters there yet.',!CH.list.length)}
+// "Forget my data" with a character selected
+function forgetChar(){
+  if(CNAT&&CH.data){man={};ls.set('ca-manual',man);raw.del('ca-ws');raw.del('ca-rsn');sync=null;applyProgress(CH.data);setMsg('Cleared your hand ticks and WikiSync data. The rest comes from the plugin.');return true}
+  if(CH.forget!==CH.cur){CH.forget=CH.cur;setMsg(`Press Forget my data again to remove ${CH.cur} with its bank, ticks and loadouts.`,true);return true}CH.forget=null;
+  const gone=CH.cur,all=ls.get('hub-chars',{});delete all[PN(gone)];ls.set('hub-chars',all);
+  ls.set('hub-profs',ls.get('hub-profs',[]).filter(n=>PN(n)!==PN(gone)));CH.list=CH.list.filter(x=>PN(x.name)!==PN(gone));
+  dropFrames();for(const k of PKEYS)raw.del(k);raw.del('hub-prof');CH.cur=null;ls.set('dps-bank',[]);
+  const nx=CH.list[0]?.name||ls.get('hub-profs',[])[0];if(nx&&swapStore(nx))setCur(nx);
+  reloadState();refreshChars();setMsg(`Forgot ${gone}.`);return true}
+// Web: load the files by hand
+async function importChars(files){
+  const G=new Map(),msg=charEl('cmsg');
+  for(const f of files){const p=(f.webkitRelativePath||f.name).split('/'),k=p.pop().replace(/\.json$/i,'');if(!CFILES.includes(k))continue;
+    const d=p.join('/');if(!G.has(d))G.set(d,{name:p[p.length-1]||'',files:{}});G.get(d).files[k]=f}
+  const got=[],all=ls.get('hub-chars',{});
+  for(const g of G.values()){const o={};for(const k in g.files)try{o[k]=JSON.parse(await g.files[k].text())}catch(e){}
+    const c=readExport(o,g.name);if(!c.name||!(c.done||c.items||c.levels||c.quests))continue;
+    const old=all[PN(c.name)];if(old){for(const k of['done','quests','levels','items'])if(!c[k])c[k]=old[k];if(!c.worn.length)c.worn=old.worn;c.at=Object.assign({},old.at,c.at)}
+    c.stamp=Date.now()+got.length;all[PN(c.name)]=c;got.push(c)}
+  if(!got.length){msg.textContent=G.size?'Those files have no character name. Include character.json, or choose the whole folder.':'No exported character files found there.';return}
+  try{localStorage.setItem('hub-chars',JSON.stringify(all))}catch(e){msg.textContent='This browser has no room left to save that.';return}
+  await refreshChars();if(got.length===1)switchChar(got[0].name);
+  msg.textContent='Loaded '+got.map(c=>c.name+(c.items?'':' (no bank file yet)')).join(', ')+'.'}
+charEl('cpick').onclick=()=>pickLoc(false);charEl('cnorm').onclick=()=>pickLoc(true);
+charEl('charsel').onchange=e=>{if(!switchChar(e.target.value))paintChars()};
+charEl('charload').onclick=()=>{charEl('cmsg').textContent='';charEl('cdlg').showModal()};charEl('cclose').onclick=()=>charEl('cdlg').close();
+charEl('cfolder').onclick=()=>charEl('cin-folder').click();charEl('cfiles').onclick=()=>charEl('cin-files').click();
+for(const i of['cin-folder','cin-files'])charEl(i).onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await importChars(f)};
+
+// ---------- load ----------
+recompute();updState();renderFilters();
+setTimeout(autoWiki,1500);
+fetch('tasks.json').then(r=>r.json()).then(rows=>{
+  T=rows.map(r=>({id:r[0],name:r[1],mon:r[2],desc:plain(r[3]),tier:r[4],type:r[5],comp:r[6],strat:plain(r[7]),page:r[1]}));
+  if(S.sel&&!T.some(t=>tileKey(t.mon)===S.sel))S.sel=null;
+  render();const tb=ls.get('hub-tab','ca');if(tb!=='ca')showTab(tb);startChars()}).catch(()=>{document.getElementById('grid').innerHTML='<p class="empty">Couldn’t load the task list. Reload the page to try again.</p>'});
+}
+</script>
+</body>
+</html>

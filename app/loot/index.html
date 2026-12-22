@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boss loot</title>
+<link href="../fonts/fonts.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ee,#140b0c);--panel:light-dark(#ffffff,#1f1314);--ink:light-dark(#1c1416,#f2eaea);--mute:light-dark(#6b5f61,#b3a4a6);
+--line:light-dark(#e3dcda,#3a2a2c);--band:#3a1418;--acc:#d62b24;--field:light-dark(#faf8f7,#170e0f);--ok:light-dark(#2f7d32,#6fd16f);--gold:#f2c94c;
+--slot:light-dark(#4a3b33,#2a1f1b);--slot2:light-dark(#3a2d27,#1d1512);--slotline:light-dark(#6d5a4e,#4b3a31)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h2{font-family:Cinzel,Georgia,serif;font-size:17px;line-height:1.1;margin:0}
+h3{font-size:13px;margin:12px 0 6px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}
+.lt-main{height:100%;display:grid;gap:10px;padding:10px;grid-template-columns:270px minmax(0,1fr) 380px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto;min-height:0}
+@media(max-width:1150px){html,body{height:auto}.lt-main{height:auto;grid-template-columns:240px minmax(0,1fr)}.c3{grid-column:1/-1}section{max-height:none}section.c1{max-height:85vh;align-self:start;position:sticky;top:10px}}
+@media(max-width:720px){.lt-main{grid-template-columns:minmax(0,1fr)}section.c1{max-height:45vh}}
+img,.mico,.ii{image-rendering:pixelated}
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{border-color:var(--acc)}
+.btn.p{background:var(--band);color:#fff;border-color:var(--band)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px}
+input[type=search],input[type=number]{font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:40px;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+.small{font-size:12px;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:10px;background:var(--field);border:1px solid var(--line)}
+.seg button{flex:1 1 auto;min-height:34px;border:0;border-radius:7px;background:none;color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap;padding:0 10px}
+.seg button[aria-pressed=true]{background:var(--band);color:#fff}
+/* boss list */
+.mico{display:inline-block;width:48px;height:48px;background:url(../atlas.png) 0 0/768px auto no-repeat;flex:none}
+.bl h3{margin:10px 0 4px}
+.bl .bt{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:2px 6px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:500 13.5px Inter,sans-serif;text-align:left;cursor:pointer}
+.bl .bt .mico{transform:scale(.62);margin:-9px -9px}
+.bl .bt:hover{border-color:var(--line)}
+.bl .bt[aria-pressed=true]{border-color:var(--gold);background:var(--slot);color:#f2eaea}
+.bl .bt small{margin-left:auto;color:var(--mute);font-size:11px}.bl .bt[aria-pressed=true] small{color:#e6d6c8}
+/* header */
+.bh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.bh .mico{transform:none}
+.mico.it{background:none;display:inline-flex;align-items:center;justify-content:center}.mico.it .ii{width:36px;height:36px;background:url(items.png) 0 0 no-repeat;flex:none}
+.bh .sub{font-size:13px;color:var(--mute)}
+.bh a{color:var(--acc);font-size:13px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.ctl .seg{flex:0 1 auto}
+.ctl label{font-size:13px;color:var(--mute);font-weight:600}
+/* bank-style grid */
+.bank{background:var(--slot2);border:1px solid var(--slotline);border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:4px}
+.bank.u{border-color:#9b7a1f;background:light-dark(#3d2f20,#211810)}
+.sl{position:relative;height:62px;border:1px solid transparent;border-radius:7px;background:rgba(255,255,255,.035);cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e8dccf;font:600 10.5px Inter,sans-serif}
+.sl:hover{border-color:var(--slotline);background:rgba(255,255,255,.07)}
+.sl[aria-pressed=true]{border-color:var(--gold);background:rgba(242,201,76,.12)}
+.sl.un{box-shadow:0 0 0 1px #c9a227 inset}
+.sl .ii{width:36px;height:36px;background:url(items.png) 0 0 no-repeat;margin-top:4px}
+.sl .q{position:absolute;top:2px;left:4px;font:700 11px/1 Inter,sans-serif;color:#ffff00;text-shadow:1px 1px 0 #000}
+.sl .q.k{color:#fff}.sl .q.m{color:#00ff80}
+.sl .r{font-size:10px;color:#cbb8aa;line-height:1.1;margin-top:1px;white-space:nowrap}
+.sl.new::after{content:"";position:absolute;inset:-1px;border-radius:7px;box-shadow:0 0 0 2px #b46cff inset,0 0 10px #b46cff;pointer-events:none}
+.sl.no{opacity:.35}
+.det{margin:8px 0 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.det .ii{width:36px;height:36px;background:url(items.png) 0 0 no-repeat;flex:none;margin-top:2px}
+.det b{font-size:15px}
+.det .kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:3px}
+.det .kv span b{font-size:13px;color:var(--ink)}
+/* sim */
+.qk{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.qk button{flex:1 1 52px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:600 13px Inter,sans-serif;cursor:pointer}
+.qk button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.row input[type=number]{flex:1 1 90px;width:auto}
+.rs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;font-size:13px;margin:6px 0;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.rs input{min-height:34px;padding:4px 8px;font-size:14px}
+.rs .seg button{min-height:30px}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.tot div{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--field)}
+.tot b{display:block;font:700 18px/1.1 Cinzel,serif}
+.tot small{font-size:11px;color:var(--mute)}
+.ul{display:grid;gap:3px;margin:6px 0}
+.ur{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 6px;border-radius:8px;background:var(--field);border:1px solid var(--line)}
+.ur .ii{width:36px;height:36px;background:url(items.png) 0 0 no-repeat;flex:none;transform:scale(.75);margin:-4px}
+.ur span{flex:1}
+.ur small{color:var(--mute)}
+.luck{font-size:13px;margin:6px 0;padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
+.luck.g{border-color:var(--ok)}.luck.b{border-color:var(--acc)}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+.empty{color:var(--mute);font-size:14px;padding:20px 4px;text-align:center}
+</style>
+</head>
+<body>
+<div class="lt-main">
+<section class="c1" aria-label="Bosses">
+  <h2 style="margin-bottom:8px">Boss loot</h2>
+  <input id="q" type="search" placeholder="Search bosses" aria-label="Search bosses" autocomplete="off">
+  <div class="seg" id="grpf" role="group" aria-label="Show" style="margin-top:6px"><button data-g="all">All</button><button data-g="boss">Bosses</button><button data-g="raid">Raids</button><button data-g="mon">Monsters</button></div>
+  <div class="bl" id="bl"></div>
+</section>
+<section class="c2" aria-label="Drops">
+  <div id="drops"><p class="empty">Loading drop tables…</p></div>
+</section>
+<section class="c3" aria-label="Kill simulator">
+  <h2>Simulate kills</h2>
+  <div id="sim"></div>
+</section>
+</div>
+<script>
+'use strict';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let L=null; // loot.json
+const UI=Object.assign({sel:null,grp:'all',sort:'rate',kills:100,vi:{},raid:{},show:'all'},ls.get('loot:ui',{}));
+const save=()=>ls.set('loot:ui',UI);
+// row fields
+const IT=0,P=1,RO=2,QT=3,VI=4,UN=5,ROLE=6,GRP=7,DIV=8,PET=9; // PET: pets, jars and eggs (left out of the rare-unique count)
+const RAIDS={cox:1,tob:1,toa:1,tfa:1};
+const RAIDDEF={cox:{pts:30000,size:1},tob:{size:4},toa:{lvl:300,pts:20000,size:1},tfa:{size:1,share:100}};
+const TFA_TEAM=[1/17,1/17,1/12.5,1/10.5,1/9.5,1/8.5,1/8,1/7.5]; // deathless team purple chance by scale (wiki, Nov 2026)
+const rset=e=>Object.assign({},RAIDDEF[e.k]||(e.tm?{size:1,share:100}:{}),UI.raid[e.n]||{});
+// Nightmare / Nex: the wiki's unique rates are per kill for the whole team; your chance is that times your share of the damage.
+// The Nightmare also rolls both unique tables again with a (team size - 5)% chance, 0-75% (wiki).
+function teamMul(e){if(!e.tm)return 1;const s=rset(e),sh=Math.min(100,Math.max(0,+s.share||0))/100,n=Math.max(1,+s.size||1);
+  return sh*(e.tm==='nm'?1+Math.min(75,Math.max(0,Math.min(n,80)-5))/100:1)}
+function teamNote(e){if(!e.tm)return '';const s=rset(e),m=teamMul(e);return `${s.size==1?'Solo':s.size+'-player team'}, ${s.share}% of the damage: the wiki's team rates for the main uniques are multiplied by ${m.toFixed(2)} for you.${e.tm==='nex'?' Nex gives two common drops per kill; the wiki only says Common or Uncommon for them, so their rates here are estimates (Common = 3 x Uncommon).':''}`}
+
+// ---------- formatting ----------
+function qfmt(n){ // OSRS bank style
+  if(n<100000)return {t:n.toLocaleString('en-US'),c:''};
+  if(n<10000000)return {t:Math.floor(n/1000)+'K',c:'k'};
+  return {t:Math.floor(n/1000000)+'M',c:'m'}}
+function gp(n){n=Math.round(n);const a=Math.abs(n);
+  if(a>=999.5e6)return (n/1e9).toFixed(2).replace(/\.?0+$/,'')+'b';
+  if(a>=999.5e3){const d=a>=1e8?0:1,t=(n/1e6).toFixed(d);return (Math.abs(+t)>=1000?(n/1e9).toFixed(2).replace(/\.?0+$/,'')+'b':t.replace(/\.0$/,'')+'m')}
+  if(a>=1e4)return Math.round(n/1e3)+'k';
+  return n.toLocaleString('en-US')}
+function oneIn(p){if(p>=1)return 'Always';if(p<=0)return '—';const x=1/p;
+  return '1/'+(x<10?x.toFixed(2).replace(/\.?0+$/,''):x<1000?(Math.round(x*10)/10).toLocaleString('en-US'):Math.round(x).toLocaleString('en-US'))}
+const icoPos=i=>{const c=L.cell,n=L.cols;let x='';if(L.x!=null&&i>=L.x){i-=L.x;x=`background-image:url(${L.xi});`} // L.x/L.xi: icons added after a build, as an extra atlas (used by small offline-app updates)
+  return `${x}background-position:${-(i%n)*c}px ${-Math.floor(i/n)*c}px`};
+const eico=e=>e.ic<0&&e.ii!=null?`<span class="mico it"><span class="ii" style="${icoPos(e.ii)}"></span></span>`:mico(e.ic);
+const mico=i=>i<0?'':`<span class="mico" style="background-position:${-(i%16)*48}px ${-Math.floor(i/16)*48}px"></span>`;
+const iname=i=>L.items[i][0].replace(/#.*/,'');
+const iprice=i=>L.items[i][1]||0;
+function qtxt(q){return q.map(([a,b])=>a===b?a.toLocaleString('en-US'):a.toLocaleString('en-US')+'–'+b.toLocaleString('en-US')).join(', ')}
+const qavg=q=>q.reduce((s,[a,b])=>s+(a+b)/2,0)/q.length;
+
+// ---------- which rows apply ----------
+function curVi(e){if(!e.v.length)return -1;const v=UI.vi[e.n];return v==null||v>=e.v.length?(e.dv||0):v}
+function rowsOf(e,vi){const rs=e.t.filter(r=>r[VI]===-1||(e.k==='cum'?r[VI]<=vi:r[VI]===vi));if(!e.tm)return rs;const m=teamMul(e);
+  return rs.map(r=>r[UN]&&!r[PET]?Object.assign(r.slice(),{[P]:Math.min(1,r[P]*m)}):r)}
+
+// ---------- raid models ----------
+function toaRL(l){return l<=310?l:l<=430?310+(l-310)/3:350+(l-430)/6}
+function toaPetRL(l){return l<=400?l:l<=550?400+(l-400)/3:450}
+const TOAU=["Osmumten's fang",'Lightbearer',"Elidinis' ward",'Masori mask','Masori body','Masori chaps',"Tumeken's shadow (uncharged)"];
+function toaW(e,lvl){const ks=Object.keys(e.tw).map(Number).sort((a,b)=>a-b);let k=ks[0];for(const x of ks)if(lvl>=x)k=x;return e.tw[k].map(x=>1/x)}
+function raidModel(e,vi){ // returns {pu: chance of a unique for you, uw: Map item->weight within uniques, commonRolls, qtyMul(row), ter(row)->p or 0, distinct}
+  const s=rset(e),rows=rowsOf(e,vi);
+  if(e.k==='cox'){
+    const pts=Math.max(0,+s.pts||0),size=Math.max(1,+s.size||1),yp=pts/size;
+    let rem=pts,n=0,pu=0,miss=1;while(rem>0&&n<6){const c=Math.min(.657,rem/867600);miss*=1-c/size;rem-=570000;n++}pu=1-miss;
+    const cm=vi===1;
+    return {pu,rolls:2,distinct:true,qavg:r=>Math.max(1,Math.floor(r[QT][0][1]*Math.min(yp,131071)/131071)),qty:r=>{const hi=r[QT][0][1];return Math.max(1,Math.floor(hi*Math.min(yp,131071)/131071))},
+      ter:r=>{const nm=iname(r[IT]);if(nm==='Clue scroll (elite)')return (1-pu)/12;if(nm==='Olmlet')return pu/53;
+        if(nm==='Twisted ancestral colour kit'||nm==='Metamorphic dust')return cm?r[P]:0;return r[P]},
+      terOn:(r,gotU)=>{const nm=iname(r[IT]);if(nm==='Clue scroll (elite)')return gotU?0:1/12;if(nm==='Olmlet')return gotU?1/53:0;
+        if(nm==='Twisted ancestral colour kit'||nm==='Metamorphic dust')return cm?r[P]:0;return r[P]},
+      uw:r=>r[P],rows,note:`Team points ${pts.toLocaleString('en-US')}, ${size===1?'solo':size+' players'}: ${(pu*100).toFixed(2)}% chance of a purple for you each raid.`}}
+  if(e.k==='tob'){
+    const size=Math.max(1,+s.size||1),mode=vi;
+    const pu=mode===0?0:(mode===2?1/7.7:1/9.1)/size,mul=mode===0?.2:mode===2?1.15:1;
+    const hmOnly=new Set(['Holy ornament kit','Sanguine ornament kit','Sanguine dust']);
+    const ter=r=>{const nm=iname(r[IT]);if(mode===0&&nm!=='Clue scroll (elite)')return 0;if(hmOnly.has(nm)&&mode!==2)return 0;return r[P]};
+    return {pu,rolls:3,distinct:false,qavg:r=>Math.max(1,qavg(r[QT])*mul),qty:r=>{const [a,b]=r[QT][0];return Math.max(1,Math.round((a+Math.random()*(b-a))*mul))},qmul:mul,
+      ter,terOn:(r)=>ter(r),uw:r=>r[P],rows,note:mode===0?'Entry Mode has no purple chance and gives 80% less common loot.':`Deathless ${size===1?'solo':size+'-player'} raid: ${(pu*100).toFixed(2)}% chance of a purple for you each raid.`}}
+  if(e.k==='toa'){
+    const lvl=Math.min(600,Math.max(0,+s.lvl||0)),pts=Math.min(59000,Math.max(0,+s.pts||0)),size=Math.max(1,+s.size||1),team=pts*size;
+    const pu=Math.max(0,Math.min(.55,team/(10500-20*toaRL(lvl))/100))/size;
+    const w=toaW(e,Math.max(300,lvl)),bonus=lvl>=300?1.15+.01*(lvl-300)/5:1;
+    const pet=Math.min(1,team/(350000-700*toaPetRL(lvl))/100)/size,clue=Math.min(25,Math.floor(pts/2000))/100;
+    const ter=r=>{const nm=iname(r[IT]);if(nm==="Tumeken's guardian")return pet;if(nm==='Clue scroll (elite)')return clue;return r[P]};
+    return {pu,rolls:3,distinct:false,qavg:r=>r[DIV]?Math.max(1,Math.floor(pts/r[DIV]*bonus)):1,qty:r=>r[DIV]?Math.max(1,Math.floor(pts/r[DIV]*bonus)):1,
+      ter,terOn:(r,g,st)=>iname(r[IT])==='Thread of Elidinis'&&st['Thread of Elidinis']?1/50:ter(r),uw:r=>{const k=TOAU.indexOf(iname(r[IT]));return k<0?0:w[k]},rows,
+      note:`Raid level ${lvl}, ${pts.toLocaleString('en-US')} points each, ${size===1?'solo':size+' players'}: ${(pu*100).toFixed(2)}% chance of a purple for you each raid.`}}
+  if(e.k==='tfa'){
+    const size=Math.min(8,Math.max(1,Math.round(+s.size||1))),share=Math.min(100,Math.max(0,+s.share||0));
+    const team=TFA_TEAM[size-1],pu=team*share/100,bonus=1+4/51; // each standard roll has a 1/51 chance of x5 quantity
+    const FR=/^Fragment of /;
+    const ter=r=>r[P];
+    return {pu,rolls:3,distinct:false,qmul:1,qavg:r=>qavg(r[QT])*bonus,qty:r=>pickQ(r[QT])*(Math.random()<1/51?5:1),
+      ter,terOn:(r,g,st)=>{const nm=iname(r[IT]);if(st[nm]&&(nm==="Archivist's folio (inert)"||FR.test(nm)))return 0; // no duplicates
+        if(FR.test(nm)){const left=rows.filter(x=>FR.test(iname(x[IT]))&&!st[iname(x[IT])]).length;return left?(1/14)/left:0}return r[P]},
+      uw:r=>r[P],rows,note:`Deathless ${size===1?'solo':size+'-player'} raid, ${share}% of the team's contribution: ${(pu*100).toFixed(2)}% chance of a purple for you each raid (team ${oneIn(team)}). Without a purple you get 3 standard rolls, each with a 1/51 chance of five times the quantity. Deaths lower the purple chance and can turn the loot into cabbage; that isn't modelled.`}}
+}
+function normW(rows,f){const t=rows.reduce((s,r)=>s+f(r),0)||1;return r=>f(r)/t}
+
+// ---------- per-kill chance of each row (for labels, "chance in N kills") ----------
+function rates(e,vi){
+  const rows=rowsOf(e,vi),out=new Map(),cnt=new Map(),qa=new Map();
+  if(RAIDS[e.k]){const m=raidModel(e,vi);const U=rows.filter(r=>r[ROLE]==='u'),C=rows.filter(r=>r[ROLE]==='c'),T=rows.filter(r=>r[ROLE]==='t');
+    const uw=normW(U,m.uw),cw=normW(C,r=>r[P]);
+    for(const r of U){out.set(r,m.pu*uw(r));cnt.set(r,m.pu*uw(r));qa.set(r,1)}
+    for(const r of C){out.set(r,(1-m.pu)*(m.distinct?Math.min(1,m.rolls*cw(r)):1-Math.pow(1-cw(r),m.rolls)));cnt.set(r,(1-m.pu)*m.rolls*cw(r));qa.set(r,m.qavg(r))}
+    for(const r of T){out.set(r,m.ter(r));cnt.set(r,m.ter(r));qa.set(r,qavg(r[QT]))}
+    return {rows,out,cnt,qa,model:m}}
+  for(const r of rows){out.set(r,1-Math.pow(1-Math.min(1,r[P]),r[RO]));cnt.set(r,Math.min(1,r[P])*r[RO]);qa.set(r,qavg(r[QT]))}
+  return {rows,out,cnt,qa}}
+
+// ---------- simulator ----------
+function pickQ(q){const [a,b]=q[Math.floor(Math.random()*q.length)];return a+Math.floor(Math.random()*(b-a+1))}
+function simulate(e,vi,n){const it=simIter(e,vi,n);let x;while(!(x=it.next()).done);return x.value}
+function* simIter(e,vi,n){ // yields after each slice of kills so the page stays responsive
+  const SL=500;
+  const got=new Map(),first=new Map();let uniqueKills=0;
+  const add=(r,qty,k)=>{const i=r[IT];got.set(i,(got.get(i)||0)+qty);if(r[UN]&&!first.has(i))first.set(i,k)};
+  const rows=rowsOf(e,vi);
+  if(RAIDS[e.k]){const m=raidModel(e,vi);const U=rows.filter(r=>r[ROLE]==='u'),C=rows.filter(r=>r[ROLE]==='c'),T=rows.filter(r=>r[ROLE]==='t');
+    const uw=U.map(m.uw),ut=uw.reduce((a,b)=>a+b,0),cw=C.map(r=>r[P]),ct=cw.reduce((a,b)=>a+b,0);
+    const pickW=(arr,w,t,skip)=>{let x=Math.random()*t;for(let i=0;i<arr.length;i++){if(skip&&skip.has(i))continue;x-=w[i];if(x<0)return i}return -1};
+    const st={};
+    for(let k=1;k<=n;k++){if(k%SL===0)yield k/n;
+      const gotU=U.length&&ut>0&&Math.random()<m.pu;
+      if(gotU){const i=pickW(U,uw,ut);if(i>=0){add(U[i],1,k);uniqueKills++}}
+      else if(C.length){const used=new Set();
+        for(let j=0;j<m.rolls;j++){let t=ct;if(m.distinct)for(const u of used)t-=cw[u];const i=pickW(C,cw,t,m.distinct?used:null);if(i<0)continue;used.add(i);add(C[i],m.qty(C[i]),k)}}
+      for(const r of T){const p=m.terOn(r,gotU,st);if(p>0&&Math.random()<p){add(r,pickQ(r[QT]),k);st[iname(r[IT])]=1}}
+    }
+    return {got,first,uniqueKills,n}}
+  // plain drops: grouped tables give one item per roll, the rest roll on their own
+  const groups=new Map(),solo=[];
+  for(const r of rows){if(r[GRP]){const g=groups.get(r[GRP])||{rows:[],rolls:r[RO]};g.rows.push(r);groups.set(r[GRP],g)}else solo.push(r)}
+  const G=[...groups.values()];
+  for(let k=1;k<=n;k++){if(k%SL===0)yield k/n;let u=false;
+    for(const g of G)for(let j=0;j<g.rolls;j++){let x=Math.random();for(const r of g.rows){x-=r[P];if(x<0){add(r,pickQ(r[QT]),k);if(r[UN])u=true;break}}}
+    for(const r of solo)for(let j=0;j<r[RO];j++)if(r[P]>=1||Math.random()<r[P]){add(r,pickQ(r[QT]),k);if(r[UN])u=true}
+    if(u)uniqueKills++}
+  return {got,first,uniqueKills,n}}
+
+// ---------- boss list ----------
+const GKIND=g=>g==='Raids'?'raid':g==='Monsters'?'mon':'boss';
+function renderList(){
+  const q=$('q').value.trim().toLowerCase();let h='',last='';
+  for(const b of document.querySelectorAll('#grpf button'))b.setAttribute('aria-pressed',b.dataset.g===UI.grp);
+  for(const e of L.e){
+    if(UI.grp!=='all'&&GKIND(e.g)!==UI.grp)continue;
+    if(q&&!e.n.toLowerCase().includes(q))continue;
+    if(e.g!==last){h+=`<h3>${esc(e.g)}</h3>`;last=e.g}
+    const nu=new Set(e.t.filter(r=>r[UN]).map(r=>r[IT])).size;
+    h+=`<button class="bt" data-n="${esc(e.n)}" aria-pressed="${e.n===UI.sel}">${eico(e)}<span>${esc(e.n)}</span><small>${nu?nu+' unique'+(nu>1?'s':''):''}</small></button>`}
+  $('bl').innerHTML=h||'<p class="empty">No boss matches that search.</p>'}
+$('bl').addEventListener('click',ev=>{const b=ev.target.closest('.bt');if(!b)return;UI.sel=b.dataset.n;UI.pick=null;save();
+  for(const x of document.querySelectorAll('#bl .bt'))x.setAttribute('aria-pressed',x===b);SIM=null;render()});
+$('q').addEventListener('input',renderList);
+$('grpf').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;UI.grp=b.dataset.g;save();renderList()});
+
+// ---------- drops panel ----------
+const cur=()=>L.e.find(e=>e.n===UI.sel)||L.e[0];
+const unit=(e=cur())=>RAIDS[e.k]||e.k==='cum'?'run':'kill';
+function slot(r,p,{qty,cls='',label,qs:QS}={}){
+  const i=r[IT],q=qty!=null?qfmt(qty):null,RQ=QS||r[QT];
+  const qs=q?`<span class="q ${q.c}">${q.t}</span>`:(RQ.length===1&&RQ[0][0]===RQ[0][1]&&RQ[0][0]===1?'':`<span class="q">${esc(qfmtRange(RQ))}</span>`);
+  const tip=`${iname(i)}${qty!=null?' x '+qty.toLocaleString('en-US'):' ('+qtxt(RQ)+')'}${p!=null?' — '+oneIn(p)+' per '+unit():''}${iprice(i)?' — '+gp(iprice(i))+' each':''}`;
+  return `<button class="sl ${r[UN]?'un':''} ${cls}" data-i="${i}" title="${esc(tip)}" aria-label="${esc(tip)}" aria-pressed="${UI.pick===i}"><span class="ii" style="${icoPos(i)}"></span>${qs}<span class="r">${esc(label!=null?label:oneIn(p))}</span></button>`}
+function qfmtRange(q){const lo=Math.min(...q.map(x=>x[0])),hi=Math.max(...q.map(x=>x[1]));const f=n=>qfmt(n).t;return lo===hi?f(lo):f(lo)+'-'+f(hi)}
+function merged(e,vi){ // one slot per item (sum chances of duplicate rows of the same item)
+  const {rows,out,cnt,qa,model}=rates(e,vi);const m=new Map();
+  for(const r of rows){const p=out.get(r);if(!(p>0))continue;const k=r[IT],ev=cnt.get(r)*qa.get(r);const o=m.get(k);
+    if(!o)m.set(k,{r,p,ev,rows:[r]});else{o.p=1-(1-o.p)*(1-p);o.ev+=ev;o.rows.push(r);if(r[UN])o.r=r}}
+  return {list:[...m.values()],model}}
+function render(keepSim){
+  const e=cur();if(!e){$('drops').innerHTML='<p class="empty">No loot data.</p>';return}
+  UI.sel=e.n;const vi=curVi(e);
+  const {list,model}=merged(e,vi);
+  const srt={rate:(a,b)=>a.p-b.p,value:(a,b)=>b.ev*iprice(b.r[IT])-a.ev*iprice(a.r[IT]),name:(a,b)=>iname(a.r[IT]).localeCompare(iname(b.r[IT]))}[UI.sort]||((a,b)=>a.p-b.p);
+  const U=list.filter(x=>x.r[UN]).sort(srt),O=list.filter(x=>!x.r[UN]).sort(UI.sort==='rate'?(a,b)=>b.p-a.p:srt);
+  const anyU=U.filter(x=>!x.r[PET]&&!(RAIDS[e.k]&&x.r[ROLE]==='t')).reduce((m,x)=>m*(1-x.p),1);
+  let h=`<div class="bh">${eico(e)}<div style="flex:1"><h2>${esc(e.n)}</h2><div class="sub">${esc(e.g)} · ${list.length} drops${e.ut?` · ${e.utk==='any'?'any unique':'unique table'} ${oneIn(e.ut[Math.max(0,vi)]||e.ut[0])} per kill (wiki's figure)`:anyU<1&&anyU>0?` · any unique about ${oneIn(1-anyU)} per ${RAIDS[e.k]||e.k==='cum'?'run':'kill'} (${RAIDS[e.k]||e.tm?'from your settings':'the wiki gives no overall figure; this adds up its item rates, pets and jars aside'})`:''}</div></div>`+
+    (e.w?`<a href="https://oldschool.runescape.wiki/w/${encodeURIComponent(e.w.replace(/ /g,'_'))}#Drops" target="_blank" rel="noopener">Wiki drops</a>`:'')+`</div>`;
+  if(e.v.length>1)h+=`<div class="ctl"><label>${e.k==='cum'?'Leave after':'Version'}</label><div class="seg" id="vsel" role="group" aria-label="Version">${e.v.map((v,i)=>`<button data-v="${i}" aria-pressed="${i===vi}">${esc(v)}</button>`).join('')}</div></div>`;
+  h+=`<div class="ctl"><label>Sort</label><div class="seg" id="sortsel" role="group" aria-label="Sort drops"><button data-s="rate" aria-pressed="${UI.sort==='rate'}">Drop rate</button><button data-s="value" aria-pressed="${UI.sort==='value'}">Value</button><button data-s="name" aria-pressed="${UI.sort==='name'}">Name</button></div></div>`;
+  if(model)h+=`<p class="small" style="margin:2px 0 6px">${esc(model.note)} Change the raid settings in the simulator.</p>`;
+  if(e.tm)h+=`<p class="small" style="margin:2px 0 6px">${esc(teamNote(e))} Change the team settings in the simulator.</p>`;
+  if(U.length)h+=`<h3>Uniques <span class="small">${U.length}</span></h3><div class="bank u">${U.map(x=>slot(x.r,x.p)).join('')}</div>`;
+  h+=`<h3>All other drops <span class="small">${O.length}</span></h3><div class="bank">${O.map(x=>slot(x.r,x.p,model&&x.r[ROLE]==='c'?(model.qmul!=null?{qs:x.r[QT].map(([a,b])=>[Math.max(1,Math.round(a*model.qmul)),Math.max(1,Math.round(b*model.qmul))])}:{qty:model.qty(x.r)}):{})).join('')||'<span class="small" style="color:#cbb8aa">None listed</span>'}</div>`;
+  h+=`<div id="det"></div><p class="note">Drop rates from the OSRS Wiki, prices from the Grand Exchange (built ${esc(L.built)}). Rates are per ${unit(e)}${e.t.some(r=>r[RO]>1)?' and include every roll':''}.</p>`;
+  $('drops').innerHTML=h;
+  if(UI.pick!=null)detail(UI.pick);
+  if(!keepSim)renderSim()}
+function detail(i){
+  const e=cur(),vi=curVi(e);const {list,model}=merged(e,vi);const x=list.find(o=>o.r[IT]===i);const el=$('det');if(!el)return;
+  if(!x){el.innerHTML='';return}
+  const n=UI.kills||100,pin=1-Math.pow(1-x.p,n),avgK=x.p>0?Math.round(1/x.p):0;
+  el.innerHTML=`<div class="det"><span class="ii" style="${icoPos(i)}"></span><div><b>${esc(iname(i))}</b>${x.r[UN]?' <span class="small" style="color:#c9a227;font-weight:700">Unique</span>':''}
+    <div class="kv"><span>Rate <b>${oneIn(x.p)}</b></span><span>Quantity <b>${esc(model&&x.r[ROLE]==='c'?(model.qmul!=null?qtxt(x.r[QT].map(([a,b])=>[Math.max(1,Math.round(a*model.qmul)),Math.max(1,Math.round(b*model.qmul))])):model.qty(x.r).toLocaleString('en-US'))+' with your raid settings':x.rows.map(r=>qtxt(r[QT])).filter((v,k,a)=>a.indexOf(v)===k).join(' or '))}</b></span>
+    <span>Price <b>${iprice(i)?gp(iprice(i))+' each':'no GE price'}</b></span>${x.p<1?`<span>On average every <b>${avgK.toLocaleString('en-US')}</b> ${unit()}s</span><span>Chance in ${n.toLocaleString('en-US')} ${unit()}s <b>${(pin*100).toFixed(pin>.999?2:1)}%</b></span>`:''}</div></div></div>`}
+$('drops').addEventListener('click',ev=>{
+  const v=ev.target.closest('#vsel button');if(v){const e=cur();UI.vi[e.n]=+v.dataset.v;save();SIM=null;render();return}
+  const s=ev.target.closest('#sortsel button');if(s){UI.sort=s.dataset.s;save();render();return}
+  const b=ev.target.closest('.sl');if(b){const i=+b.dataset.i;UI.pick=UI.pick===i?null:i;for(const x of document.querySelectorAll('#drops .sl'))x.setAttribute('aria-pressed',+x.dataset.i===UI.pick);if(UI.pick==null)$('det').innerHTML='';else detail(i)}});
+
+// ---------- simulator panel ----------
+let SIM=null;const stopSim=()=>{RUN++};
+const QK=[1,10,50,100,250,500,1000,5000];
+function renderSim(){if(!SIM)stopSim();
+  const e=cur(),vi=curVi(e),word=RAIDS[e.k]||e.k==='cum'?'runs':'kills';
+  let h=`<p class="small" style="margin:4px 0">Roll ${esc(e.n)}'s drop table and see what that many ${word} could give you.</p>`;
+  h+=`<div class="qk" id="qk">${QK.map(n=>`<button data-k="${n}" aria-pressed="${UI.kills===n}">${n.toLocaleString('en-US')}</button>`).join('')}</div>`;
+  h+=`<div class="row"><input id="kn" type="number" min="1" max="100000" step="1" value="${UI.kills}" aria-label="Number of ${word}"><button class="btn p" id="go">Simulate ${UI.kills.toLocaleString('en-US')} ${word}</button></div>`;
+  if(RAIDS[e.k]||e.tm){const s=rset(e);h+=`<div class="rs" id="rs">`;
+    if(e.tm)h+=`<label for="r-size">Team size</label><input id="r-size" data-k="size" type="number" min="1" max="${e.tm==='nm'?80:60}" value="${s.size}"><label for="r-share">Your share of the damage (%)</label><input id="r-share" data-k="share" type="number" min="0" max="100" step="1" value="${s.share}">`;
+    if(e.k==='cox')h+=`<label for="r-pts">Team points</label><input id="r-pts" data-k="pts" type="number" min="0" step="1000" value="${s.pts}"><label for="r-size">Team size</label><input id="r-size" data-k="size" type="number" min="1" max="100" value="${s.size}">`;
+    if(e.k==='tob')h+=`<label for="r-size">Team size</label><input id="r-size" data-k="size" type="number" min="1" max="5" value="${s.size}">`;
+    if(e.k==='toa')h+=`<label for="r-lvl">Raid level</label><input id="r-lvl" data-k="lvl" type="number" min="0" max="600" step="5" value="${s.lvl}"><label for="r-pts">Your points</label><input id="r-pts" data-k="pts" type="number" min="0" max="59000" step="500" value="${s.pts}"><label for="r-size">Team size</label><input id="r-size" data-k="size" type="number" min="1" max="8" value="${s.size}">`;
+    if(e.k==='tfa')h+=`<label for="r-size">Team size</label><input id="r-size" data-k="size" type="number" min="1" max="8" value="${s.size}"><label for="r-share">Your share of contribution (%)</label><input id="r-share" data-k="share" type="number" min="0" max="100" step="1" value="${s.share}">`;
+    h+=`</div>`}
+  h+='<div id="simres">';
+  if(SIM&&SIM.e===e.n&&SIM.vi===vi){
+    const R=SIM.r,{list}=merged(e,vi);const rate=new Map(list.map(x=>[x.r[IT],x]));
+    let tot=0;const items=[...R.got.entries()].map(([i,q])=>{const v=q*iprice(i);tot+=v;return {i,q,v,u:rate.get(i)?.r[UN]||0}});
+    items.sort((a,b)=>(b.u-a.u)||(b.v-a.v)||(b.q-a.q));
+    const rare=x=>x&&x.r[UN]&&!x.r[PET];const expU=list.filter(rare).reduce((s,x)=>s+x.p,0)*R.n,gotU=[...R.got.entries()].filter(([i])=>rare(rate.get(i))).reduce((s,[,q])=>s+q,0);
+    h+=`<div class="tot"><div><b>${R.n.toLocaleString('en-US')}</b><small>${word}</small></div><div><b>${gp(tot)}</b><small>GE value</small></div><div><b>${gp(tot/R.n)}</b><small>per ${word.slice(0,-1)}</small></div></div>`;
+    if(expU>0){const ratio=gotU/expU;const cls=expU<2&&gotU<=expU?'':ratio>=1.15?'g':ratio<=.85?'b':'';
+      h+=`<div class="luck ${cls}">${gotU} unique${gotU===1?'':'s'} this time (not counting pets and jars). On average you'd get <b>${expU<1?expU.toFixed(2):expU<10?expU.toFixed(1):Math.round(expU)}</b> in ${R.n.toLocaleString('en-US')} ${R.n===1?word.slice(0,-1):word}, ${expU<2&&gotU<=expU?'so this is too few '+word+' to call it lucky or dry':'so this run was '+(ratio>=1.5?'very spooned':ratio>=1.15?'lucky':ratio<=.5?'very dry':ratio<=.85?'a bit dry':'about average')}.</div>`}
+    const firsts=[...R.first.entries()].sort((a,b)=>a[1]-b[1]);
+    if(firsts.length)h+=`<h3>Uniques, by when they dropped</h3><div class="ul">${firsts.map(([i,k])=>`<div class="ur"><span class="ii" style="${icoPos(i)}"></span><span>${esc(iname(i))}${R.got.get(i)>1?` <small>x${R.got.get(i)}</small>`:''}</span><small>${word==='runs'?'run':'kill'} ${k.toLocaleString('en-US')}</small></div>`).join('')}</div>`;
+    else if(expU>0)h+=`<p class="small">No uniques in this run.</p>`;
+    h+=`<h3>Loot <span class="small">${items.length} items</span><button class="btn sm" id="again" style="margin-left:auto">Roll again</button></h3><div class="bank">${items.map(o=>{const r=rate.get(o.i)?.r||[o.i,0,1,[[1,1]],-1,o.u];return slot(r,null,{qty:o.q,cls:o.u?'new':'',label:o.v?gp(o.v):''})}).join('')}</div>`;
+  }
+  h+='</div>';
+  h+=`<p class="note">Each ${word.slice(0,-1)} is rolled from the wiki's drop rates, so the result changes every time. Bad-luck protection, slayer-task bonuses, ring of wealth and kill-count mechanics are not included.${RAIDS[e.k]?' Raid loot uses the purple chance from your settings above (no deaths).':''}</p>`;
+  $('sim').innerHTML=h}
+function setKills(n){UI.kills=Math.max(1,Math.min(100000,Math.round(+n||1)));save()}
+$('sim').addEventListener('click',ev=>{
+  const q=ev.target.closest('#qk button');if(q){setKills(+q.dataset.k);runSim();return}
+  if(ev.target.closest('#go')){setKills($('kn').value);runSim();return}
+  if(ev.target.closest('#again')){runSim();return}
+  const b=ev.target.closest('.sl');if(b){const i=+b.dataset.i;UI.pick=i;render();}});
+$('sim').addEventListener('input',ev=>{const t=ev.target;if(t.id!=='kn'||!(+t.value>=1))return;setKills(t.value);syncKills()});
+function syncKills(){const g=$('go');if(g&&!g.disabled)g.textContent=`Simulate ${UI.kills.toLocaleString('en-US')} ${RAIDS[cur().k]||cur().k==='cum'?'runs':'kills'}`;
+  for(const b of document.querySelectorAll('#qk button'))b.setAttribute('aria-pressed',+b.dataset.k===UI.kills);if(UI.pick!=null)detail(UI.pick)}
+$('sim').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='kn'){setKills(ev.target.value);runSim()}});
+$('sim').addEventListener('change',ev=>{const t=ev.target;if(t.closest('#rs')){const e=cur();const lo=+t.min||0,hi=t.max?+t.max:Infinity,v=Math.min(hi,Math.max(lo,Math.round(+t.value||0)));t.value=v;UI.raid[e.n]=Object.assign(rset(e),{[t.dataset.k]:v});if((e.k==='tfa'||e.tm)&&t.dataset.k==='size'){UI.raid[e.n].share=Math.round(100/v);const sh=$('r-share');if(sh)sh.value=UI.raid[e.n].share}save();SIM=null;stopSim();render(true);const sr=$('simres');if(sr)sr.innerHTML=''}
+  else if(t.id==='kn'){setKills(t.value);t.value=UI.kills;syncKills()}});
+let RUN=0;
+function runSim(){const e=cur(),vi=curVi(e),id=++RUN,it=simIter(e,vi,UI.kills),t0=performance.now();
+  const step=()=>{if(id!==RUN)return;const end=performance.now()+30;let x;
+    do{x=it.next()}while(!x.done&&performance.now()<end);
+    if(!x.done){const g=$('go');if(g){g.disabled=true;g.textContent=`Simulating… ${Math.round(x.value*100)}%`}setTimeout(step,0);return}
+    SIM={e:e.n,vi,r:x.value};renderSim();if(UI.pick!=null)detail(UI.pick)};
+  step()}
+
+// ---------- start ----------
+fetch('loot.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{L=d;
+  if(!L.e.some(e=>e.n===UI.sel))UI.sel=L.e.find(e=>e.n==='Vorkath')?.n||L.e[0].n;
+  renderList();render();
+  const b=document.querySelector('#bl .bt[aria-pressed=true]');if(b)b.scrollIntoView({block:'center'});
+  // the hub can open a boss here: window.LOOT.open('Vorkath')
+  window.LOOT={open(n){const e=L.e.find(x=>x.n.toLowerCase()===String(n).toLowerCase());if(!e)return false;UI.sel=e.n;UI.pick=null;SIM=null;save();renderList();render();return true}};
+}).catch(err=>{$('drops').innerHTML='<p class="empty">The drop tables did not load ('+esc(err.message)+').</p>'});
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.asar
+*.zip
+# personal data: never commit
+bank*.txt
+character-exporter/
