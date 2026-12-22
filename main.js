@@ -70,5 +70,6 @@ app.whenReady().then(()=>{
   w.webContents.on("will-navigate",(e,url)=>{if(!url.startsWith("app://")){e.preventDefault();shell.openExternal(url)}});
   w.webContents.on("will-frame-navigate",e=>{if(!e.isMainFrame&&ext(e.url)){e.preventDefault();shell.openExternal(e.url)}});
   w.loadURL("app://calc/index.html");
+  require("./updater").start(w); // does nothing unless package.json has an "updates" block
 });
 app.on("window-all-closed",()=>app.quit());
