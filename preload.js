@@ -4,4 +4,4 @@
 const {contextBridge,ipcRenderer}=require("electron");
 contextBridge.exposeInMainWorld("hubNative",{wikisync:rsn=>ipcRenderer.invoke("hub:wikisync",String(rsn||"")),
   characters:()=>ipcRenderer.invoke("hub:characters"),character:folder=>ipcRenderer.invoke("hub:character",String(folder||"")),
-  folder:()=>ipcRenderer.invoke("hub:folder"),pickFolder:std=>ipcRenderer.invoke("hub:pickfolder",std===true)});
+  folder:()=>ipcRenderer.invoke("hub:folder"),loadouts:()=>ipcRenderer.invoke("hub:loadouts"),saveLoadouts:a=>ipcRenderer.invoke("hub:saveloadouts",a),pickFolder:std=>ipcRenderer.invoke("hub:pickfolder",std===true)});

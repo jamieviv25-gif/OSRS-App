@@ -1987,7 +1987,9 @@ $("bank-best").addEventListener("click",()=>{
 let LOS=[];try{LOS=JSON.parse(localStorage.getItem("dps-loadouts")||"[]")}catch(e){}
 const LOKEYS=["hpLv","hpCur","chDist","srStacks","inv","thrall","buffs","locks","kdiary","style","lv-atk","lv-str","lv-rng","lv-mag","pot","pray","speed","spdOv","m-type","m-stance","r-stance","r-ammo","g-spell","g-stance","gear","slay"];
 let loCur=-1;
-function loSave(){try{localStorage.setItem("dps-loadouts",JSON.stringify(LOS))}catch(e){}}
+/* In the desktop app loadouts are kept in loadouts.json in the player's app data folder (main.js); the browser storage copy stays as a fallback. */
+const loNat=(()=>{try{const n=window.hubNative||parent.hubNative;return n&&n.loadouts?n:null}catch(e){return null}})();
+function loSave(){try{localStorage.setItem("dps-loadouts",JSON.stringify(LOS))}catch(e){}if(loNat)loNat.saveLoadouts(JSON.parse(JSON.stringify(LOS))).catch(()=>{})}
 function loPaint(){
  $("lo-list").innerHTML=LOS.map((l,i)=>{const w=item(l.data.gear&&l.data.gear.weapon);
   return `<div class="lc${i===loCur?" on":""}"><button class="ln" data-i="${i}" title="Load ${esc(l.name)}">${w?icon(w[3]):""}<span>${esc(l.name)}</span></button><button class="lx" data-x="${i}" aria-label="Delete ${esc(l.name)}" title="Delete">✕</button></div>`}).join("");
@@ -2013,6 +2015,8 @@ $("lo-form").addEventListener("submit",e=>{e.preventDefault();
  loSave();loClose();loPaint();
 });
 loPaint();
+/* first desktop launch with no loadouts.json: the loadouts saved before are copied into it */
+if(loNat)loNat.loadouts().then(a=>{if(Array.isArray(a)){LOS=a;loCur=-1;try{localStorage.setItem("dps-loadouts",JSON.stringify(LOS))}catch(e){}loPaint()}else if(LOS.length)loSave()}).catch(()=>{});
 bankUI();
 
 paint();

@@ -59,6 +59,11 @@ app.whenReady().then(()=>{
     if(!hit)return Object.assign({ok:false,none:true},expState());
     if(hit===EXPSTD)await fs.promises.rm(EXPSET,{force:true});else await fs.promises.writeFile(EXPSET,JSON.stringify({folder:hit}));
     EXP=hit;expNames.clear();return Object.assign({ok:true},expState())});
+  // Saved loadouts live in a JSON file in the player's app data folder (loadouts.json), so they belong to that player's PC.
+  const LOFILE=path.join(app.getPath("userData"),"loadouts.json");
+  ipcMain.handle("hub:loadouts",async e=>{own(e);try{const a=JSON.parse(await fs.promises.readFile(LOFILE,"utf8"));return Array.isArray(a)?a:null}catch(_){return null}});
+  ipcMain.handle("hub:saveloadouts",async(e,a)=>{own(e);if(!Array.isArray(a))throw new Error("Not a list");const t=JSON.stringify(a,null,1);if(t.length>5e6)throw new Error("Too big");
+    const tmp=LOFILE+".tmp";await fs.promises.writeFile(tmp,t);await fs.promises.rename(tmp,LOFILE);return true});
   ipcMain.handle("hub:characters",async e=>{own(e);return (await Promise.all((await expFolders()).map(expInfo))).filter(Boolean).sort((a,b)=>b.last-a.last)});
   ipcMain.handle("hub:character",async(e,folder)=>{own(e);if(!(await expFolders()).includes(folder))throw new Error("No such character");
     const info=await expInfo(folder);if(!info)throw new Error("No such character");const files={};await Promise.all(EXPF.map(async f=>{files[f]=await expJson(folder,f)}));return Object.assign(info,{files})});
