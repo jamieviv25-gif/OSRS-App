@@ -1,7 +1,7 @@
 {
   "name": "osrs-dps-calculator",
   "productName": "OSRS DPS Calculator",
-  "version": "2026.12.22-1",
+  "version": "2026.12.24",
   "description": "Offline OSRS PvM hub and DPS calculator",
   "main": "main.js",
   "author": "OSRS PvM Hub",

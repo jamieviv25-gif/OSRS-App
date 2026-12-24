@@ -141,6 +141,7 @@ summary{cursor:pointer;font-weight:600;min-height:30px;font-size:14px}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 @media(max-width:1180px) and (min-width:1101px),(max-width:860px){.cols2{grid-template-columns:minmax(0,1fr)}}
 /* picker */
+#exd{position:fixed;inset:0;background:rgba(20,8,10,.55);display:grid;place-items:center;padding:16px;z-index:10}
 #ipk,#sim,#ask,#bank{position:fixed;inset:0;background:rgba(20,8,10,.55);display:grid;place-items:center;padding:16px;z-index:9}
 #pick{position:fixed;inset:0;background:rgba(20,8,10,.55);display:grid;place-items:center;padding:16px;z-index:9}
 .pk{width:min(760px,100%);max-height:min(88vh,900px);display:flex;flex-direction:column;background:var(--panel);border-radius:14px;border:1px solid var(--line);overflow:hidden}
@@ -156,6 +157,9 @@ summary{cursor:pointer;font-weight:600;min-height:30px;font-size:14px}
 .it .pr{color:var(--gold);font-variant-numeric:tabular-nums}
 .it .pr.u{color:#cbb8aa;font-weight:500}
 .it.ex{opacity:.4;filter:grayscale(1);border-style:dashed}
+.sl.exw{outline:2px dashed var(--hit);outline-offset:-3px}.sl.exw .ico{opacity:.45}
+#ctx{position:fixed;z-index:90;min-width:170px;background:#5d5447;border:2px solid #000;box-shadow:0 4px 14px #0008;font:600 14px Inter,sans-serif}#ctx .ch{background:#000;color:#c8bca6;padding:3px 8px}
+#ctx button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;padding:7px 8px;min-height:0;font:inherit;cursor:pointer}#ctx button b{color:#ff981f}#ctx button:hover,#ctx button:focus-visible{background:#3f382e;outline:none}
 .bvw{position:relative;display:flex}.bvw .it{flex:1;min-width:0}
 .bvx{position:absolute;top:3px;right:3px;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--slotline);background:var(--slot2);color:#cbb8aa;font:700 13px/1 Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.75}
 .bvx:hover,.bvx:focus-visible{opacity:1;background:var(--hit);border-color:var(--hit);color:#fff}
@@ -212,7 +216,7 @@ body.subon svg#dist{height:64px}
 <div class="chips" id="inv-sw" style="margin:0"></div></div>
 <dl class="totals" id="totals"></dl>
 <div class="chips" id="chips"></div>
-<div class="row" style="margin-top:6px;justify-content:flex-start;gap:8px;flex-wrap:wrap"><label class="ck" style="flex:1 0 100%;order:9"><input type="checkbox" id="slay"> On slayer task</label><button class="btn p hide" id="bank-best" title="Pick the highest DPS gear you own for this style and target">Best from bank</button><button class="btn" id="bis-btn" title="Swap in the best-in-slot setup from every item in the game to compare; click again to go back to your gear">BiS</button><button class="btn" id="clear-gear">Clear all</button></div>
+<div class="row" style="margin-top:6px;justify-content:flex-start;gap:8px;flex-wrap:wrap"><label class="ck" style="flex:1 0 100%;order:9"><input type="checkbox" id="slay"> On slayer task</label><button class="btn p hide" id="bank-best" title="Pick the highest DPS gear you own for this style and target">Best from bank</button><button class="btn" id="bis-btn" title="Swap in the best-in-slot setup from every item in the game to compare; click again to go back to your gear">BiS</button><button class="btn" id="clear-gear">Clear all</button><button class="btn ex-open hide" type="button" title="Items you left out of calculations. Click to put them back.">Excluded</button></div>
 <p class="note" id="load-note" style="margin-top:0">Loading item list…</p>
 <h2 style="margin-top:10px">Levels</h2>
 <div class="lv">
@@ -309,7 +313,7 @@ body.subon svg#dist{height:64px}
 <div class="pkh"><h2 id="bk-title">My bank</h2><button class="btn" id="bk-close">Close</button></div>
 <div style="padding:12px 16px;overflow:auto">
 <details id="bv" open><summary>Bank items <span id="bv-cnt" style="font-weight:500;color:var(--mute)"></span></summary>
-<p class="note" style="font-size:13px;margin:4px 0 8px">Click an item to leave it out of Best from bank, Ask Claude and the "Only items in my bank" filter. Click it again to bring it back. Press ✕ on an item to remove it from your bank.</p>
+<p class="note" style="font-size:13px;margin:4px 0 8px">Click an item (or right-click it anywhere in the calculator) to leave it out of Best from bank, Ask Claude and the "Only items in my bank" filter. Click it again to bring it back. Press ✕ on an item to remove it from your bank.</p>
 <p class="note hide" id="bv-st" style="font-size:13px;margin:0 0 8px"></p>
 <input id="bv-q" type="search" autocomplete="off" placeholder="Search your bank" aria-label="Search your bank" style="width:100%;height:38px;min-height:0;margin:0 0 8px">
 <div class="row" style="align-items:center;margin-bottom:8px"><div class="seg" id="bv-type" role="group" aria-label="Item type" style="margin:0;flex:1 1 320px"><button data-t="all">All</button><button data-t="weapon">Weapons</button><button data-t="armour">Armour</button><button data-t="jewel">Jewellery</button><button data-t="ammo">Ammo</button></div>
@@ -367,9 +371,15 @@ body.subon svg#dist{height:64px}
 <div id="ask-out" style="font-size:15px;line-height:1.5;white-space:pre-wrap"></div>
 </div></div></div>
 
+<div id="exd" class="hide" role="dialog" aria-modal="true" aria-labelledby="ex-title">
+<div class="pk" style="max-width:520px;height:auto;max-height:80vh">
+<div class="pkh"><h2 id="ex-title">Excluded items</h2><button class="btn" id="ex-all">Put all back</button><button class="btn" id="ex-close">Close</button></div>
+<div class="inv" id="ex-grid"></div>
+<div class="pkf" id="ex-info">Click an item to put it back. To exclude more, right-click any item.</div>
+</div></div>
 <div id="pick" class="hide" role="dialog" aria-modal="true" aria-labelledby="pk-title">
 <div class="pk">
-<div class="pkh"><h2 id="pk-title">Choose item</h2><button class="btn" id="pk-remove">Empty slot</button><button class="btn" id="pk-close" aria-label="Close">Close</button></div>
+<div class="pkh"><h2 id="pk-title">Choose item</h2><button class="btn ex-open hide" type="button">Excluded</button><button class="btn" id="pk-remove">Empty slot</button><button class="btn" id="pk-close" aria-label="Close">Close</button></div>
 <div class="pkc">
 <label>Search<input type="search" id="pk-q" placeholder="Item name"></label>
 <label class="ck" style="flex:0 1 auto"><input type="checkbox" id="pk-cos"> Hide cosmetic items</label>
@@ -496,7 +506,7 @@ const SALTAR={"Swamp lizard":"Guam tar","Orange salamander":"Marrentill tar","Re
 /* Blowpipes add the ranged strength of the darts loaded in them (wiki: Toxic blowpipe). Uses the best dart in your bank, else dragon. */
 const BPD=[["Dragon dart",35],["Amethyst dart",28],["Rune dart",26],["Adamant dart",17],["Mithril dart",9],["Steel dart",6]];
 const dartItem=n=>item(n)||item(n+" (unp)")||item(n+" (p++)")||item(n+" (p+)")||item(n+" (p)");
-function bpDart(){if(S.bpDart){const d=BPD.find(x=>x[0]===S.bpDart);if(d)return d}if(!BANK.size)return BPD[0];const L=[...BANK];return BPD.find(d=>L.some(n=>n===d[0]||n.startsWith(d[0]+" (")))||BPD[0]}
+function bpDart(){if(S.bpDart){const d=BPD.find(x=>x[0]===S.bpDart);if(d)return d}if(!BANK.size)return BPD.find(d=>!BANKEX.has(d[0]))||BPD[0];const L=[...BANK];return BPD.find(d=>L.some(n=>n===d[0]||n.startsWith(d[0]+" (")))||BPD[0]}
 function gearTotals(){
  const t={stab:0,slash:0,crush:0,ranged:0,magic:0,str:0,rstr:0,prayer:0,mdmg:0,speed:0,style:""};
  for(const [sl] of SLOTS){const r=item(S.gear[sl]);if(!r)continue;
@@ -532,7 +542,7 @@ function slotsPaint(){
  $("doll").innerHTML=SLOTS.map(([sl,lab,c,r])=>{const it=item(S.gear[sl]);
   /* blowpipe: the ammo slot always shows the loaded darts; a blessing worn with them shows as a small badge */
   if(sl==="ammo"&&bp){const d=bpDart(),di=dartItem(d[0]);return `<button class="sl on dart" data-slot="ammo" data-dart="1" style="grid-column:${c};grid-row:${r}" title="Darts in the blowpipe: ${d[0]} (+${d[1]} ranged str)${it?" + "+esc(it[0]):""}. Click the dart name to change darts; click elsewhere to pick darts or a blessing." aria-label="Blowpipe darts: ${d[0]}${it?", with "+esc(it[0]):""}. Click to change.">${di?icon(di[3]):"Darts"}${it?`<span class="bless">${icon(it[3])}</span>`:""}<span class="dtag">${d[0].replace(" dart","")}</span></button>`}
-  return `<button class="sl${it?" on":""}${S.locks&&S.locks[sl]?" lk":""}" data-slot="${sl}" style="grid-column:${c};grid-row:${r}" title="${it?esc(it[0]):lab}" aria-label="${lab}: ${it?esc(it[0]):"empty"}">${it?icon(it[3]):lab}</button>`}).join("");
+  return `<button class="sl${it?" on":""}${S.locks&&S.locks[sl]?" lk":""}${it&&BANKEX.has(it[0])?" exw":""}" data-slot="${sl}" style="grid-column:${c};grid-row:${r}" title="${it?esc(it[0])+(BANKEX.has(it[0])?" (excluded)":""):lab}" aria-label="${lab}: ${it?esc(it[0]):"empty"}">${it?icon(it[3]):lab}</button>`}).join("");
  if(hasQuiver()){const it=item(S.gear.ammo2),use=it&&activeAmmo()===it[0]&&S.gear.ammo!==it[0];
   $("doll").insertAdjacentHTML("beforeend",`<button class="sl${it?" on":""} qv" data-slot="ammo2" style="grid-column:3;grid-row:1" title="${it?esc(it[0])+(use?" (being fired)":" (spare, not used by this weapon)"):"Quiver ammo slot (Dizana's quiver)"}" aria-label="Quiver ammo: ${it?esc(it[0]):"empty"}">${it?icon(it[3]):"Quiver"}${use?'<span class="dtag">in use</span>':""}</button>`)}
  const t=gearTotals();
@@ -1280,11 +1290,11 @@ function specPlans(src){
    return {dps:r.dps,t:R0=>{const R=Math.round(R0);if(R<=0)return 0;const t=tb[Math.min(R,HP)]*r.eT*.6;return r.td>0?(isFinite(t)?1/(1/t+r.td/R):R/r.td):t}}});
   MC.set(k,v);return v};
  /* spec weapons: one item per spec entry from the pool, set up with that style's gear and the best ammo the pool has for it */
- const names=src==="all"?ITEMS.map(r=>r[0]):[...BANK];
+ const names=src==="all"?ITEMS.map(r=>r[0]).filter(n=>!BANKEX.has(n)):[...BANK];
  const pick=new Map();
  for(const n of names){const sp=specOf(n);if(!sp||sp.noPlan||/uncharged|inactive|broken|\(empty\)/i.test(n))continue;const it=item(n);if(!it||it[1]!=="weapon")continue;
   const sc=it[5]+it[6]+it[7]+it[8]+it[9]+it[10]*2+it[11]*2+it[13]*10;const o=pick.get(sp);if(!o||sc>o.sc)pick.set(sp,{it,sc})}
- const ammoPool=(src==="all"?ITEMS:ITEMS.filter(r=>BANK.has(r[0]))).filter(r=>r[1]==="ammo");
+ const ammoPool=(src==="all"?ITEMS.filter(r=>!BANKEX.has(r[0])):ITEMS.filter(r=>BANK.has(r[0]))).filter(r=>r[1]==="ammo");
  const W=[];
  for(const [sp,{it}] of pick){const st=sp.nms?"magic":wstyle(it)||S0.style;const X=structuredClone(S0);X.style=st;X.drMax=false;X.dr=structuredClone(base);
   if(st!==S0.style&&S0.gearBy&&S0.gearBy[st]){X.gear=structuredClone(S0.gearBy[st]);const k=(S0.kitBy||{})[st];if(k)for(const x of KIT)if(k[x]!=null)X[x]=k[x]}
@@ -1392,7 +1402,7 @@ function drawPins(){
 /* ---------- special attack plans (main panel + a line on each compare card) ---------- */
 const SPK={none:"Main weapon only",dps:"Damage spec",dr:"Defence drain",mix:"Drain, then damage spec"};
 function spxSrc(){return S.spxSrc==="all"||!BANK.size?"all":"bank"}
-function spxKey(extra){return JSON.stringify([extra||"",S.monName,S.monStats,S.dr,S.drMax,spxSrc(),S.style,S.gear,S.gearBy,S.kitBy,S["m-type"],S["g-spell"],S.spdOv,S.toaLvl,S.toaParty,S.toaPath,S.sireT,S.ocUn,S.ocBs,S.fSurge,S.tobParty,S.coxParty,S.yamaDuo,S.thrall,S.buffs,BANK.size])}
+function spxKey(extra){return JSON.stringify([extra||"",S.monName,S.monStats,S.dr,S.drMax,spxSrc(),S.style,S.gear,S.gearBy,S.kitBy,S["m-type"],S["g-spell"],S.spdOv,S.toaLvl,S.toaParty,S.toaPath,S.sireT,S.ocUn,S.ocBs,S.fSurge,S.tobParty,S.coxParty,S.yamaDuo,S.thrall,S.buffs,BANK.size,[...BANKEX]])}
 const SPXC=new Map();
 function spxGet(key,f){if(SPXC.has(key))return SPXC.get(key);let v;try{v=f()}catch(e){console.error(e);v=null}if(SPXC.size>40)SPXC.delete(SPXC.keys().next().value);SPXC.set(key,v);return v}
 function spxCmp(snap){const S0=S,cur={};for(const k of CMPKEEP)cur[k]=S0[k];S=Object.assign(structuredClone(S0),structuredClone(snap),structuredClone(cur));
@@ -1465,7 +1475,7 @@ function pkRender(){
  if(bpOn){const D=BPD.map(d=>dartItem(d[0])).filter(r=>r&&(!q||r[0].toLowerCase().includes(q))&&(!own||[...BANK].some(n=>n===r[0]||n.startsWith(bpBase(r[0])+" ("))));L=[...D,...L.filter(r=>/blessing/i.test(r[0]))]}
  pkList=L;
  const cur=S.gear[pkSlot],bpCur=bpOn?bpDart()[0]:null;
- $("pk-grid").innerHTML=L.slice(0,pkLimit).map((r,i)=>`<button class="it${r[0]===cur||(bpOn&&bpBase(r[0])===bpCur)?" sel":""}" data-i="${i}" title="${esc(r[0])}" aria-label="${esc(r[0])}">${icon(r[3])}<span class="pr${r[4]?"":" u"}">${r[4]?gp(r[4]):"no price"}</span></button>`).join("")
+ $("pk-grid").innerHTML=L.slice(0,pkLimit).map((r,i)=>`<button class="it${r[0]===cur||(bpOn&&bpBase(r[0])===bpCur)?" sel":""}${BANKEX.has(r[0])?" ex":""}" data-i="${i}" title="${esc(r[0])}${BANKEX.has(r[0])?" (excluded)":""}" aria-label="${esc(r[0])}${BANKEX.has(r[0])?", excluded":""}">${icon(r[3])}<span class="pr${r[4]?"":" u"}">${BANKEX.has(r[0])?"Off":r[4]?gp(r[4]):"no price"}</span></button>`).join("")
   +(L.length>pkLimit?`<button class="btn more" id="pk-more">Show ${Math.min(240,L.length-pkLimit)} more of ${L.length-pkLimit}</button>`:"")
   +(L.length?"":`<p style="color:#fff;grid-column:1/-1">No items match.</p>`);
 }
@@ -1720,7 +1730,7 @@ const BVT={all:()=>true,weapon:r=>r[1]==="weapon",armour:r=>["head","body","legs
 const SLOTORD=["weapon","shield","ammo","head","body","legs","hands","feet","cape","neck","ring"];
 function bvRender(){
  const box=$("bv-grid");if(!box)return;
- $("bv-cnt").textContent=BANKALL.size?"("+BANK.size+" of "+BANKALL.size+" used"+(BANKEX.size?", "+BANKEX.size+" left out":"")+")":"";
+ $("bv-cnt").textContent=BANKALL.size?"("+BANK.size+" of "+BANKALL.size+" used"+(BANK.size<BANKALL.size?", "+(BANKALL.size-BANK.size)+" left out":"")+")":"";
  for(const b of $("bv-type").children)b.setAttribute("aria-pressed",b.dataset.t===bvType);
  const empty=!BANKALL.size;$("bv").classList.toggle("hide",empty);const im=$("bk-imp");if(empty){im.open=true;im.dataset.auto=1}else if(im.dataset.auto){im.open=false;delete im.dataset.auto}$("bk-imp-s").textContent=empty?"Your bank is empty. Import it to get started":"Import or update bank";
  if(!ITEMS.length||empty){box.innerHTML="";return}
@@ -1733,7 +1743,7 @@ function bvRender(){
  else L.sort((a,b)=>a[0].localeCompare(b[0]));
  box.innerHTML=L.length?L.map(r=>{const ex=BANKEX.has(r[0]);return `<div class="bvw"><button class="it${ex?" ex":""}" data-n="${esc(r[0])}" aria-pressed="${!ex}" title="${esc(r[0])}${ex?" (left out of calculations)":""}" aria-label="${esc(r[0])}${ex?", left out":""}">${icon(r[3])}<span class="pr${r[4]?"":" u"}">${ex?"Off":(r[4]?gp(r[4]):"no price")}</span></button><button type="button" class="bvx" data-rm="${esc(r[0])}" title="Remove ${esc(r[0])} from my bank" aria-label="Remove ${esc(r[0])} from my bank">✕</button></div>`}).join(""):'<p style="margin:0;color:#cbb8aa">No items of this type.</p>';
 }
-function bankUI(){bvRender();$("bank-best").classList.toggle("hide",!BANK.size);$("auto-best-l").classList.toggle("hide",!BANK.size);$("auto-best").checked=S.autoBest!==false;$("bank-open").textContent=BANK.size?"My bank ("+BANK.size+")":"My bank"}
+function bankUI(){bvRender();exUI();$("bank-best").classList.toggle("hide",!BANK.size);$("auto-best-l").classList.toggle("hide",!BANK.size);$("auto-best").checked=S.autoBest!==false;$("bank-open").textContent=BANK.size?"My bank ("+BANK.size+")":"My bank"}
 /* crafting materials kept from a bank paste (not gear), with quantities, so Upgrades can suggest things you can make right now */
 const CRAFT={
  "Masori mask (f)":[["Masori mask",1],["armadylean plate",1]],"Masori body (f)":[["Masori body",1],["armadylean plate",4]],"Masori chaps (f)":[["Masori chaps",1],["armadylean plate",3]],
@@ -1785,7 +1795,7 @@ function bvMsg(t,undo){const s=$("bv-st");s.innerHTML=t+(undo?` <button type="bu
 $("bv-st").addEventListener("click",e=>{if(e.target.id!=="bv-undo"||!bvLast)return;BANKALL.add(bvLast.n);if(bvLast.ex)BANKEX.add(bvLast.n);bvSaveAll();bankSaveEx();bankSync();bankUI();bvMsg("Put "+esc(bvLast.n)+" back in your bank.");bvLast=null;if(!$("bv-addp").classList.contains("hide"))bvAddRender()});
 $("bv-grid").addEventListener("click",e=>{const x=e.target.closest("button[data-rm]");if(x){const n=x.dataset.rm;bvLast={n,ex:BANKEX.has(n)};BANKALL.delete(n);BANKEX.delete(n);bvSaveAll();bankSaveEx();bankSync();bankUI();bvMsg("Removed "+esc(n)+" from your bank.",true);if(!$("bv-addp").classList.contains("hide"))bvAddRender();
   if(e.detail===0){const nx=$("bv-grid").querySelector("button[data-rm]");if(nx)nx.focus()}return}});
-$("bv-grid").addEventListener("click",e=>{const b=e.target.closest("button[data-n]");if(!b)return;const n=b.dataset.n;if(BANKEX.has(n))BANKEX.delete(n);else BANKEX.add(n);bankSaveEx();bankSync();bankUI();});
+$("bv-grid").addEventListener("click",e=>{const b=e.target.closest("button[data-n]");if(!b)return;const n=b.dataset.n;if(BANKEX.has(n)){exDel([n]);return}BANKEX.add(n);bankSaveEx();bankSync();bankUI();paint()});
 /* add an item to the bank by hand */
 $("bv-add").addEventListener("click",()=>{const o=$("bv-addp").classList.toggle("hide");$("bv-add").setAttribute("aria-expanded",!o);if(!o){$("bv").open=true;$("bv-add-q").value="";bvAddRender();$("bv-add-q").focus()}});
 /* empty search = browse every item you don't have (uses the type buttons above, cosmetics hidden), most valuable first */
@@ -1798,7 +1808,77 @@ $("bv-add-q").addEventListener("input",bvAddRender);
 $("bv-q").addEventListener("input",bvRender);
 $("bv-add-r").addEventListener("click",e=>{const b=e.target.closest("button[data-add]");if(!b)return;const n=b.dataset.add;BANKALL.add(n);
  try{localStorage.setItem("dps-bank",JSON.stringify([...BANKALL]))}catch(e){}bankSync();bankUI();bvAddRender();$("bv-add-st").textContent="Added "+n+" to your bank."});
-$("bv-all").addEventListener("click",()=>{BANKEX=new Set();bankSaveEx();bankSync();bankUI()});
+$("bv-all").addEventListener("click",()=>exDel([...BANKEX]));
+
+/* ---------- exclude items (right-click) ----------
+   Uses the same list as "My bank" (BANKEX), but also covers items you don't own. Charge, poison and wear versions of one item go together. */
+const exBase=n=>n.replace(/ \((Charged|Uncharged|Active|Inactive|New|Used|Undamaged|Damaged|Broken|Worn|unp|p|p\+|p\+\+|Unpoisoned|Poison|Poison\+|Poison\+\+)\)$/,"");
+const exGroup=n=>{const b=exBase(n);return [...new Set([n,...ITEMS.filter(r=>exBase(r[0])===b).map(r=>r[0])])]};
+const gearKey=g=>JSON.stringify(Object.entries(g).filter(x=>x[1]).sort());
+let exSwaps=[]; /* what an exclusion replaced, so putting the item back can restore it */
+/* take excluded items off the current style's set and fill just those slots with the next best */
+function exSwap(g,base){
+ const slots=Object.keys(S.gear).filter(sl=>g.has(S.gear[sl]));if(!slots.length)return null;
+ const before=structuredClone(S.gear),kit={};for(const k of KIT)kit[k]=structuredClone(S[k]);
+ const old=S.locks||{},free=new Set(slots);
+ if(free.has("weapon"))for(const sl of ["ammo","shield"])if(!old[sl])free.add(sl);
+ for(const sl of slots)delete S.gear[sl];
+ const locks={ammo2:true};for(const [sl] of SLOTS)if(!free.has(sl))locks[sl]=true;
+ if(slots.some(sl=>sl!=="ammo2")){S.locks=locks;try{bestFromBank(bisPrev||!BANK.size?allPool():null)}finally{S.locks=old}}
+ exSwaps.push({base,st:S.style,bis:!!bisPrev,before,kit,after:gearKey(S.gear)});
+ return slots.map(sl=>S.gear[sl]).filter(Boolean)}
+function exAdd(n){
+ const L=exGroup(n),g=new Set(L),b=exBase(n);for(const x of L)BANKEX.add(x);bankSaveEx();bankSync();
+ if(S.bpDart&&g.has(S.bpDart))delete S.bpDart;
+ const got=exSwap(g,b);
+ if(!bisPrev&&S.gearBy)for(const st of ["melee","ranged","magic"])if(st!==S.style&&S.gearBy[st]&&Object.values(S.gearBy[st]).some(x=>g.has(x)))onStyle(st,()=>exSwap(g,b));
+ paint();bankUI();exRedraw();
+ $("load-note").textContent=b+" excluded."+(got?got.length?" Now using "+got.join(" and ")+".":" Nothing else fits that slot.":"")}
+function exDel(names){
+ const bs=new Set(names.map(exBase));for(const x of [...BANKEX])if(bs.has(exBase(x)))BANKEX.delete(x);bankSaveEx();bankSync();
+ /* newest first; only where the set hasn't been changed since */
+ for(let i=exSwaps.length-1;i>=0;i--){const w=exSwaps[i];if(!bs.has(w.base))continue;exSwaps.splice(i,1);
+  if(w.bis!==!!bisPrev||(w.st!==S.style&&!(S.gearBy&&S.gearBy[w.st])))continue;
+  if(Object.values(w.before).some(x=>BANKEX.has(x)))continue;
+  onStyle(w.st,()=>{if(gearKey(S.gear)===w.after){S.gear=structuredClone(w.before);for(const k of KIT)if(w.kit[k]!=null)S[k]=structuredClone(w.kit[k])}})}
+ paint();bankUI();exRedraw();
+ $("load-note").textContent=(bs.size===1?[...bs][0]+" is":"Excluded items are")+" back in calculations."}
+function exRedraw(){if(!$("pick").classList.contains("hide"))pkRender();if(!$("ipk").classList.contains("hide"))ipkRender()}
+/* one entry per item: the owned version if there is one */
+function exList(){const m=new Map();for(const n of BANKEX){if(!item(n))continue;const b=exBase(n);if(!m.has(b)||(BANKALL.has(n)&&!BANKALL.has(m.get(b))))m.set(b,n)}return [...m]}
+function exUI(){
+ const L=ITEMS.length?exList():[];
+ for(const b of document.querySelectorAll(".ex-open")){b.classList.toggle("hide",!L.length);b.textContent="Excluded ("+L.length+")"}
+ $("ex-all").classList.toggle("hide",!L.length);
+ $("ex-grid").innerHTML=L.length?L.map(([b,n])=>`<button class="it" data-n="${esc(n)}" title="Put ${esc(b)} back" aria-label="Put ${esc(b)} back">${icon(item(n)[3])}<span class="pr u" style="font-size:11px;text-align:center;line-height:1.1">${esc(b)}</span></button>`).join(""):'<p style="margin:0;color:#cbb8aa;grid-column:1/-1">Nothing is excluded.</p>'}
+for(const b of document.querySelectorAll(".ex-open"))b.addEventListener("click",()=>{exUI();$("exd").classList.remove("hide");$("ex-close").focus()});
+const exClose=()=>$("exd").classList.add("hide");
+$("ex-close").addEventListener("click",exClose);
+$("exd").addEventListener("click",e=>{if(e.target.id==="exd")exClose()});
+$("ex-all").addEventListener("click",()=>{exDel([...BANKEX]);exClose()});
+$("ex-grid").addEventListener("click",e=>{const b=e.target.closest("button[data-n]");if(!b)return;exDel([b.dataset.n]);if(!BANKEX.size)exClose()});
+let ctxFrom=null;
+function ctxClose(back){const c=$("ctx");if(!c)return;c.remove();if(back&&ctxFrom&&ctxFrom.isConnected)ctxFrom.focus();ctxFrom=null}
+function ctxItem(t){let b;
+ if(b=t.closest("#doll .sl"))return b.dataset.dart?bpDart()[0]:S.gear[b.dataset.slot];
+ if(b=t.closest("#pk-grid .it"))return (pkList[+b.dataset.i]||[])[0];
+ if(b=t.closest("#bv-grid .bvw"))return b.querySelector("[data-n]").dataset.n;
+ if(b=t.closest("#ipk-grid .it"))return b.dataset.n;
+ if(b=t.closest("#inv28 button")){const x=invArr()[+b.dataset.i];return x&&x.n}
+ if(b=t.closest("#bpd .ob"))return b.dataset.v}
+document.addEventListener("contextmenu",e=>{
+ ctxClose();const n=e.target.closest&&ctxItem(e.target);if(!n||!item(n)&&!dartItem(n))return;e.preventDefault();
+ ctxFrom=e.target.closest("button");const on=BANKEX.has(n);
+ document.body.insertAdjacentHTML("beforeend",`<div id="ctx" role="menu" aria-label="${esc(exBase(n))}"><div class="ch">Choose Option</div><button role="menuitem" data-a="x">${on?"Put back":"Exclude"} <b>${esc(exBase(n))}</b></button><button role="menuitem" data-a="c">Cancel</button></div>`);
+ const c=$("ctx"),r=ctxFrom.getBoundingClientRect(),x=e.clientX||r.left+r.width/2,y=e.clientY||r.top+r.height/2;
+ c.style.left=Math.max(4,Math.min(x,innerWidth-c.offsetWidth-4))+"px";c.style.top=Math.max(4,Math.min(y,innerHeight-c.offsetHeight-4))+"px";
+ c.addEventListener("click",v=>{const a=v.target.closest("button");if(!a)return;ctxClose(true);if(a.dataset.a==="x"){if(on)exDel([n]);else exAdd(n)}});
+ c.querySelector("button").focus()});
+document.addEventListener("pointerdown",e=>{if($("ctx")&&!e.target.closest("#ctx"))ctxClose()},true);
+document.addEventListener("scroll",()=>ctxClose(),true);window.addEventListener("blur",()=>ctxClose());
+document.addEventListener("keydown",e=>{
+ if($("ctx")){if(e.key==="Escape"){e.stopPropagation();ctxClose(true)}else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const B=[...$("ctx").querySelectorAll("button")];B[B[0]===document.activeElement?1:0].focus()}return}
+ if(e.key==="Escape"&&!$("exd").classList.contains("hide")){e.stopPropagation();exClose()}},true);
 $("bk-close").addEventListener("click",()=>$("bank").classList.add("hide"));
 $("bank").addEventListener("click",e=>{if(e.target.id==="bank")$("bank").classList.add("hide")});
 $("bk-load").addEventListener("click",()=>{
@@ -1817,7 +1897,7 @@ const KEEP=/Dragon hunter|Arclight|Emberlight|Scorching bow|Keris|Salve amulet|S
 function allPool(){
  // every useful item: top items per slot by the style's stat score, plus gear with special passives
  const st=S.style,by={};
- for(const r of ITEMS){if(cosmetic(r))continue;(by[r[1]]=by[r[1]]||[]).push(r)}
+ for(const r of ITEMS){if(cosmetic(r)||BANKEX.has(r[0]))continue;(by[r[1]]=by[r[1]]||[]).push(r)}
  const out=[];
  for(const sl in by){const L=by[sl].slice().sort((a,b)=>score(b)-score(a));const n=sl==="weapon"?120:sl==="ammo"?60:40;
   L.forEach((r,i)=>{if(i<n||KEEP.test(r[0]))out.push(r)})}
@@ -1944,7 +2024,7 @@ paint();
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$("load-note").textContent="Loading item list… "+(got/1024|0)+" KB"}
   const txt=new TextDecoder().decode(await new Blob(parts).arrayBuffer());
   ITEMS=JSON.parse(txt).filter(r=>!/(slayer helmet|^black mask)/i.test(r[0])||r[0]==="Slayer helmet (i)"||r[0]==="Black mask (i)");BY=new Map();for(const r of ITEMS)if(!BY.has(r[0]))BY.set(r[0],r);
-  $("load-note").textContent=ITEMS.length.toLocaleString()+" items loaded. Click any slot to change it.";loPaint();
+  $("load-note").textContent=ITEMS.length.toLocaleString()+" items loaded. Click any slot to change it.";loPaint();exUI();
   let stored=null;try{stored=localStorage.getItem("dps-bank")}catch(e){}
   if(stored===null){try{const t=await (await fetch("bank.txt")).text();const {got}=parseBank(t);if(got.size){BANKALL=got;try{localStorage.setItem("dps-bank",JSON.stringify([...BANKALL]))}catch(e){}bankSync();bankUI()}}catch(e){}}
   paint();
