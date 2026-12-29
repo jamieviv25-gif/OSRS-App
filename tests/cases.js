@@ -55,6 +55,14 @@ for(const w of ["Dragon claws","Burning claws","Voidwaker","Armadyl godsword","B
  W("spec "+w,mix(M,{gear:{weapon:w,shield:/claws|godsword|maul|warhammer|halberd|axe/i.test(w)?null:"Avernic defender"}}),{spec:true});
 /* ---- defence reduction ---- */
 for(const [k,v] of [["vuln",1],["acc",1],["em",1],["em",3],["dwh",1],["dwh",2],["arc",2],["emb",2],["bgs",80],["ton",3]])W("drain "+k+" "+v,M,{dr:{[k]:v}});
+for(const v of [30,100,400])W("Eye of Ayak drain "+v,MG,{dr:{ayak:v}});
+W("Eye of Ayak drain on Yama (magic stance)",mix(MG,{mon:"Yama (Normal)",set:{yamaDuo:false},wiki:{phase:"Tank using magic"}}),{dr:{ayak:50}});
+W("Eye of Ayak drain works on Verzik (immune to stat drains)",mix(MG,{mon:"Verzik Vitur (Normal mode, Phase 3)"}),{dr:{ayak:20}});
+X("Eye of Ayak drain stacks with accursed sceptre",mix(MG,{dr:{acc:1}}),{dr:{ayak:40}},(off,on)=>on.dR<off.dR&&on.acc>off.acc?null:"defence roll should fall further");
+X("Eye of Ayak drain: magic defence below 0 stays put",mix(MG,{mon:"Zulrah (Serpentine)"}),{dr:{ayak:50}},(off,on)=>on.dR===off.dR?null:"must not change");
+X("Eye of Ayak drain: Yama −30 stance stays put",mix(MG,{mon:"Yama (Normal)",set:{yamaMag:false}}),{dr:{ayak:50}},(off,on)=>on.dR===off.dR?null:"must not change");
+X("Eye of Ayak drain: Archive Guardian immune",mix(MG,{mon:"Archive Guardian (Grounded)"}),{dr:{ayak:50}},(off,on)=>on.dR===off.dR?null:"must not change");
+X("Eye of Ayak drain: melee unaffected",M,{dr:{ayak:50}},(off,on)=>on.dR===off.dR&&near(on.dps,off.dps)?null:"must not change melee");
 W("arclight drain on demon",mix(M,{mon:"Abyssal demon (Catacombs of Kourend)"}),{dr:{arc:2}});
 W("drain floor (Nex)",mix(M,{mon:"Nex"}),{dr:{em:5}});
 /* ---- ranged ---- */

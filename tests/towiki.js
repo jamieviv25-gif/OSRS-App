@@ -13,7 +13,7 @@ module.exports=function toWiki(c,ours){
  b.soulreaperStacks=set.srStacks??5;if(set.chDist)b.chinchompaDistance=set.chDist;
  const bf=c.buffs||{};b.fragmentOfWind=!!bf.wind;b.fragmentOfWater=!!bf.water;b.fragmentOfEarth=!!bf.earth;b.fragmentOfFire=!!bf.fire;b.markOfDarknessSpell=!!bf.mark;b.chargeSpell=!!bf.charge;b.usingSunfireRunes=!!bf.sunfire;
  if(set.hpLv){w.skills.hp=set.hpLv;w.boosts={hp:(set.hpCur??set.hpLv)-set.hpLv}}
- const d=c.dr||{},I=w.inputs;I.defenceReductions={vulnerability:d.vuln===1,accursed:!!d.acc,elderMaul:d.em||0,dwh:d.dwh||0,arclight:d.arc||0,emberlight:d.emb||0,bgs:d.bgs||0,tonalztic:d.ton||0,seercull:0,ayak:0};
+ const d=c.dr||{},I=w.inputs;I.defenceReductions={vulnerability:d.vuln===1,accursed:!!d.acc,elderMaul:d.em||0,dwh:d.dwh||0,arclight:d.arc||0,emberlight:d.emb||0,bgs:d.bgs||0,tonalztic:d.ton||0,seercull:0,ayak:d.ayak||0};
  if(set.toaLvl!=null)I.toaInvocationLevel=set.toaLvl;if(set.toaPath!=null)I.toaPathLevel=set.toaPath;
  const party=set.toaParty??set.tobParty??set.coxParty;if(party!=null)I.partySize=party;else if(/^(The Maiden|Pestilent|Nylocas|Sotetseg|Xarpus|Verzik)/.test(c.mon))I.partySize=5;
  if(/Challenge Mode/.test(c.mon))I.isFromCoxCm=true;

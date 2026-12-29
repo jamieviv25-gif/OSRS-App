@@ -301,7 +301,7 @@ body.subon svg#dist{height:64px}
 <p class="note" style="margin:0 0 4px">Every style. Counts are successful hits; boxes take damage dealt.</p>
 <div class="dr" id="dr"></div>
 <div class="drsum" id="dr-sum"></div>
-<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="dr-max" aria-pressed="false" title="Toggle: drain Defence as far as whichever target is picked allows (elder maul specs on melee-reachable targets, Tonalztics of Ralos on the rest). The accursed sceptre stays as you set it. Immune bosses and drain caps are respected.">Max drain: Off</button><button class="btn" id="dr-reset">Reset reductions</button></div>
+<div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="dr-max" aria-pressed="false" title="Toggle: drain Defence as far as whichever target is picked allows (elder maul specs on melee-reachable targets, Tonalztics of Ralos on the rest). The accursed sceptre and Eye of Ayak stay as you set them. Immune bosses and drain caps are respected.">Max drain: Off</button><button class="btn" id="dr-reset">Reset reductions</button></div>
 <h2 style="margin-top:12px">Extras</h2>
 <div class="fld"><span class="lab">Thrall <b id="thrall-n"></b></span><div class="opts ic" id="thrall" role="group" aria-label="Thrall"></div></div>
 <div class="fld" data-for="magic"><span class="lab">Account buffs <b id="buffs-n"></b></span><div class="opts ic" id="buffs" role="group" aria-label="Account buffs"></div></div>
@@ -592,15 +592,20 @@ const DR=[
  ["em","Elder maul","n","Elder maul"],["dwh","Dragon warhammer","n","Dragon warhammer"],
  ["ton","Tonalztics","n","Tonalztics of Ralos"],
  ["arc","Arclight","n","Arclight"],["emb","Emberlight","n","Emberlight"],
- ["bgs","Bandos godsword dmg","d","Bandos godsword"],["bone","Bone dagger dmg","d","Bone dagger"]];
+ ["bgs","Bandos godsword dmg","d","Bandos godsword"],["bone","Bone dagger dmg","d","Bone dagger"],
+ ["ayak","Eye of Ayak dmg","d","Eye of Ayak","Total damage your Soul Rend specials dealt. Lowers the target's magic defence bonus by the same amount, down to 0."]];
 if(!S.dr)S.dr={};
 loadStyle(S.style);
 function drIcon(k){if(k.startsWith("img:"))return `<img src="icons/${k.slice(4)}.png" alt="">`;return staffIcon(k)}
 function drPaint(){
- $("dr").innerHTML=DR.map(([k,lab,t,ic])=>{const v=S.dr[k]||0;
+ $("dr").innerHTML=DR.map(([k,lab,t,ic,tip])=>{const v=S.dr[k]||0;
   const ctl=t==="v"?`<span class="step">${[["10%",1],["Tome 15%",2]].map(([l,x])=>`<button class="vb" data-dr="vuln" data-set="${x}" aria-pressed="${v===x}">${l}</button>`).join("")}</span>`:t==="t"?`<input type="checkbox" data-dr="${k}" aria-label="${lab}"${v?" checked":""}>`:t==="n"?`<span class="step"><button data-dr="${k}" data-d="-1" aria-label="One fewer">−</button><output>${v}</output><button data-dr="${k}" data-d="1" aria-label="One more">+</button></span>`:`<input type="number" min="0" data-dr="${k}" aria-label="${lab}" value="${v||""}" placeholder="0">`;
-  return `<div class="drr" title="${lab}"><span class="oi">${drIcon(ic)}</span><span>${lab}</span>${ctl}</div>`}).join("");
+  return `<div class="drr" title="${esc(tip||lab)}"><span class="oi">${drIcon(ic)}</span><span>${lab}</span>${ctl}</div>`}).join("");
 }
+/* Eye of Ayak (Soul Rend): lowers the magic defence bonus, not a level, by the damage dealt; stops at 0 and does nothing to a bonus already at or
+   below 0 (wiki: Eye of Ayak; wiki DPS calculator, scaling/DefenceReduction.ts). Stat-drain immunity and Defence floors don't cover it; the Archive Guardian is immune (wiki: Eye of Ayak). */
+const ayakImm=n=>/^Archive Guardian/.test(n||"");
+function ayakCut(md){const d=Math.max(0,F(num(S.dr&&S.dr.ayak)));return md>0&&d>0&&!ayakImm(S.monName)?Math.max(0,md-d):md}
 function reduce(m){
  const d=S.dr,base=num(m.def),bmag=num(m.mag),demon=/demon/.test(m.attrs||"");
  let def=base,mag=bmag;const log=[];
@@ -628,11 +633,13 @@ function reduce(m){
 $("dr").addEventListener("click",e=>{const b=e.target.closest("button[data-dr]");if(!b)return;const k=b.dataset.dr;
  if(S.drMax){S.drMax=false;S.dr=structuredClone(S.dr)}if(b.dataset.set){const x=+b.dataset.set;S.dr.vuln=S.dr.vuln===x?0:x;paint();return}S.dr[k]=Math.max(0,Math.min(20,(S.dr[k]||0)+ +b.dataset.d));paint()});
 $("dr").addEventListener("change",e=>{const t=e.target,k=t.dataset.dr;if(!k)return;
- if(S.drMax&&t.type!=="checkbox")S.drMax=false;if(t.type==="checkbox"){S.dr[k]=t.checked?1:0}else S.dr[k]=Math.max(0,num(t.value));
+ if(S.drMax&&t.type!=="checkbox"&&k!=="ayak")S.drMax=false;if(t.type==="checkbox"){S.dr[k]=t.checked?1:0}else S.dr[k]=Math.max(0,num(t.value));
  paint()});
 $("dr-reset").addEventListener("click",()=>{S.drMax=false;S.dr={};paint()});
 /* Max drain is a toggle: while on, every target gets its own maximum drain; turning it off brings back your manual reductions */
-$("dr-max").addEventListener("click",()=>{S.drMax=!S.drMax;if(S.drMax){S.drManual=structuredClone(S.dr||{});const a=S.dr&&S.dr.acc;S.dr=maxDrSet();if(a)S.dr.acc=a}else S.dr=S.drManual||{};paint()});
+/* the accursed sceptre and Eye of Ayak stay as you set them */
+function drMaxOn(){const a=S.dr||{};S.dr=maxDrSet();for(const k of ["acc","ayak"])if(a[k])S.dr[k]=a[k]}
+$("dr-max").addEventListener("click",()=>{S.drMax=!S.drMax;if(S.drMax){S.drManual=structuredClone(S.dr||{});drMaxOn()}else S.dr=S.drManual||{};paint()});
 function boost(l,p){return l+p[1]+F(l*p[2])}
 /* Hit chance from the attack and defence rolls, including negative rolls (wiki DPS calculator, BaseCalc.getNormalAccuracyRoll) */
 function chance(a,d){const std=(x,y)=>x>y?1-(y+2)/(2*(x+1)):x/(2*(y+1));if(a<0)a=Math.min(0,a+2);if(d<0)d=Math.min(0,d+2);
@@ -774,7 +781,7 @@ const SPEC=[
  {re:/^Abyssal bludgeon/,c:50,note:"full prayer assumed, so no bonus"},
  {re:/^Magic shortbow \(i\)/,c:50,acc:[10,7],msb:1,hits:2},
  {re:/^Magic shortbow$/,c:55,acc:[10,7],msb:1,hits:2},
- {re:/^Eye of Ayak/,c:50,acc:[2,1],ayak:1},
+ {re:/^Eye of Ayak/,c:50,dr:"ayak",acc:[2,1],ayak:1,note:"lowers magic defence by the damage dealt"},
  {re:/^Volatile nightmare staff/i,c:55,acc:[3,2],nms:58},
  {re:/^Eldritch nightmare staff/i,c:55,nms:44},
  /* added 2026-12-16 after the Gearscape cross-check (wiki item pages; wiki DPS calculator where it models them) */
@@ -834,6 +841,7 @@ function compute(o={}){
   if(n0==="Yama (Normal)"&&S.yamaMag===false){m.mdef=-30;steps.push(["Yama: tank not using magic","magic defence −30"])}
   /* Bork (The Fractured Archive): flat armour 8 (+2) and magic resistance (+2) per quarter of the Smorks' HP lost; stunned: stab/slash −100, crush −50 and melee always hits (wiki DPS calculator) */
   if(mbase(n0)==="Bork"&&num(S.borkPh)===4){m.stab=num(m.stab)-100;m.slash=num(m.slash)-100;m.crush=num(m.crush)-50;steps.push(["Bork stunned","stab and slash defence −100, crush −50"])}}
+ const bmdef=num(m.mdef);m.mdef=ayakCut(bmdef);if(m.mdef!==bmdef)steps.push(["Eye of Ayak: magic defence bonus",bmdef+" → "+m.mdef]);
  if(rd.def!==rd.base||rd.mag!==rd.bmag)steps.push(["Defence after reductions",rd.base+" → "+rd.def+(rd.mag!==rd.bmag?", Magic "+rd.bmag+" → "+rd.mag:"")]);
  const pot=POTS[st][S.pot[st]],pr=PRAY[st][S.pray[st]];
  /* slayer helm only counts on monsters that give Slayer XP (wiki DPS calculator: is_slayer_monster; "noslay" in monsters.json) */
@@ -1234,7 +1242,7 @@ function compute(o={}){
     multi-hit weapons and the P4 void chain speed-up were missing from it (2026-12-18 option audit). */
  const parts=AD.map(hd=>hd.reduce((a,h)=>Math.max(a,hdSum(h)),0)),dmax=parts.reduce((a,b)=>a+b,0);
  if(!immune&&dmax!==max)steps.push(["Highest hit after every effect",parts.length>1?parts.join(" + ")+" = "+dmax:dmax]);
- return {max:dmax,maxRoll:max,parts,min,hc,dps,per,ticks,eT,td,steps,hp:num(m.hp),ttk,hist,htkT,dmax,aR:atk,dR:def};
+ return {max:dmax,maxRoll:max,parts,min,hc,dps,per,ticks,eT,td,steps,hp:num(m.hp),ttk,hist,htkT,dmax,aR:atk,dR:def,bmdef,mdef:num(m.mdef)};
 }
 
 /* Situational inputs: shown only when the gear or target needs them */
@@ -1278,7 +1286,7 @@ for(const id of ["sit","tgt-opt"])$(id).addEventListener("input",e=>{const k=e.t
  Average kill time for: no spec; drain specs at the start (every hit/miss path weighed by its chance); damage specs at the start and again
  whenever energy comes back (10% every 30s, every 15s with a Lightbearer worn); and drain specs first, then damage specs.
  Each spec weapon uses your gear from its own style tab. Energy starts at 100%. */
-const DRKEYS=["em","dwh","bgs","arc","emb","ton","acc"];
+const DRKEYS=["em","dwh","bgs","arc","emb","ton","acc","ayak"];
 function specPlans(src){
  const S0=S,keep=structuredClone(S0);
  const base=S0.drMax?{vuln:(S0.drManual||{}).vuln||0}:Object.assign({},S0.dr||{});for(const k of DRKEYS)delete base[k];
@@ -1309,7 +1317,7 @@ function specPlans(src){
    const avail=E+10*F((t0+Math.max(0,T-s.T))/.6/REG);if(n*w.sp.c>avail)break;if(T<best){best=T;bn=n}}
   return {t:best,n:bn}};
  /* drain-spec phase: walk every hit/miss path */
- const add=(dr,w,dmg)=>{const d=Object.assign({},dr);if(w.sp.dr==="bgs")d.bgs=(d.bgs||0)+Math.round(dmg);else if(w.sp.dr==="acc")d.acc=1;else d[w.sp.dr]=(d[w.sp.dr]||0)+1;return d};
+ const add=(dr,w,dmg)=>{const d=Object.assign({},dr);if(w.sp.dr==="bgs"||w.sp.dr==="ayak")d[w.sp.dr]=(d[w.sp.dr]||0)+Math.round(dmg);else if(w.sp.dr==="acc")d.acc=1;else d[w.sp.dr]=(d[w.sp.dr]||0)+1;return d};
  const drTree=(w,k,after)=>{let n=0;const go=(i,dr,dmg,t,p)=>{if(p<1e-6)return 0;const R=HP-dmg;if(R<=0)return p*t;
    if(i>=k)return p*(t+after(dr,R,E0-k*w.sp.c,t).t);
    const s=specAt(w,dr),hits=w.sp.hits===2&&w.sp.dr==="ton"?2:1;
@@ -1322,7 +1330,7 @@ function specPlans(src){
  /* leave out spec weapons that can't hurt this target (immune style, no damage) */
  for(let i=W.length-1;i>=0;i--){const s=specAt(W[i],base);if(!(s.per>0)||!isFinite(s.hc)||!(s.T>0))W.splice(i,1)}
  /* Bloat restores Defence at every stomp: players use damage specs there, so drain plans are left out */
- const DR=/^Pestilent Bloat/.test(S0.monName||"")?[]:W.filter(w=>w.sp.dr),DP=W.filter(w=>!w.sp.dr);
+ const DR=/^Pestilent Bloat/.test(S0.monName||"")?[]:W.filter(w=>w.sp.dr),DP=W.filter(w=>!w.sp.dr||w.sp.ayak);/* Eye of Ayak counts as a damage spec too, as before */
  const dps=DP.map(w=>{const r=dpsPhase(w,base,HP,E0,0);return {w,...r}}).filter(x=>x.n>0).sort((a,b)=>a.t-b.t);
  for(const x of dps)plans.push({name:x.n+"× "+x.w.name,t:x.t,kind:"dps",w:[x.w.it[0]],note:(x.n*x.w.sp.c>E0?"uses energy that comes back during the kill":"")+(x.w.sp.note?(x.n*x.w.sp.c>E0?"; ":"")+x.w.sp.note:"")});
  const topP=dps.slice(0,6).map(x=>x.w);
@@ -1331,7 +1339,7 @@ function specPlans(src){
    const pure=drTree(w,k,(dr,R)=>({t:mainAt(dr).t(R)}));
    if(k===kmax)plans.push({name:k+"× "+w.name,t:pure,kind:"dr",w:[w.it[0]],note:w.sp.note});
    /* a follow-up damage spec only gets its own row when it makes the kill faster */
-   for(const P of topP){let nn=0;const t=drTree(w,k,(dr,R,E,t0)=>{const r=dpsPhase(P,dr,R,E,t0);nn=Math.max(nn,r.n);return r});
+   for(const P of topP){if(P===w)continue;let nn=0;const t=drTree(w,k,(dr,R,E,t0)=>{const r=dpsPhase(P,dr,R,E,t0);nn=Math.max(nn,r.n);return r});
     if(nn>0&&t<pure-.1)plans.push({name:k+"× "+w.name+", then "+P.name,t,kind:"mix",w:[w.it[0],P.it[0]],note:P.name+" whenever there is energy (up to "+nn+")"})}}}
  S=S0;Object.assign(S,keep);
  for(let i=plans.length-1;i>0;i--)if(!isFinite(plans[i].t))plans.splice(i,1);
@@ -1340,7 +1348,7 @@ function specPlans(src){
 
 let R;
 function calc(){
- if(S.drMax){const a=S.dr&&S.dr.acc;S.dr=maxDrSet();if(a)S.dr.acc=a}
+ if(S.drMax)drMaxOn();
  {const b=$("dr-max");b.setAttribute("aria-pressed",!!S.drMax);b.classList.toggle("p",!!S.drMax);b.textContent="Max drain: "+(S.drMax?"On":"Off")}
  slotsPaint();
  try{sitPaint()}catch(e){}
@@ -1356,7 +1364,7 @@ function calc(){
  $("r-title").textContent={melee:"Melee",ranged:"Ranged",magic:"Magic"}[S.style]+" vs "+mn;
  const tb=$("steps");tb.textContent="";
  for(const [a,b] of R.steps){const tr=tb.insertRow();tr.insertCell().textContent=a;tr.insertCell().textContent=b}
- {const rd=reduce(S.monStats);$("dr-sum").innerHTML=`Defence <b>${rd.base} → ${rd.def}</b>`+(rd.mag!==rd.bmag?` · Magic <b>${rd.bmag} → ${rd.mag}</b>`:"")+(rd.fl>=100?`<br><span class="note">This monster is immune to stat drains.</span>`:rd.fl>0||rd.fL>0?`<br><span class="note">Can't go below ${rd.fL>Math.ceil(rd.base*rd.fl/100)?"Defence "+rd.fL:rd.fl+"% ("+Math.ceil(rd.base*rd.fl/100)+")"}${rd.capped?", cap reached":""}.</span>`:"")+(rd.log.length&&rd.fl<100?`<br><span class="note">${esc(rd.log.reduce((a,x)=>{const m=/^(.*) −(\d+)$/.exec(x),k=m?m[1]:x,l=a[a.length-1];if(m&&l&&l.k===k){l.n++;l.v+=+m[2]}else a.push({k,n:1,v:m?+m[2]:0,raw:m?null:x});return a},[]).map(g=>g.raw||g.k+(g.n>1?" ×"+g.n:"")+" −"+g.v).join(", "))}</span>`:"")}
+ {const rd=reduce(S.monStats);$("dr-sum").innerHTML=`Defence <b>${rd.base} → ${rd.def}</b>`+(rd.mag!==rd.bmag?` · Magic <b>${rd.bmag} → ${rd.mag}</b>`:"")+(num(S.dr.ayak)>0?R.mdef!==R.bmdef?` · Magic defence <b>${R.bmdef} → ${R.mdef}</b>`:`<br><span class="note">${ayakImm(S.monName)?"Eye of Ayak can't lower this monster's magic defence.":"Magic defence is already "+R.bmdef+", so Eye of Ayak has nothing to lower."}</span>`:"")+(rd.fl>=100?`<br><span class="note">This monster is immune to stat drains.</span>`:rd.fl>0||rd.fL>0?`<br><span class="note">Can't go below ${rd.fL>Math.ceil(rd.base*rd.fl/100)?"Defence "+rd.fL:rd.fl+"% ("+Math.ceil(rd.base*rd.fl/100)+")"}${rd.capped?", cap reached":""}.</span>`:"")+(rd.log.length&&rd.fl<100?`<br><span class="note">${esc(rd.log.reduce((a,x)=>{const m=/^(.*) −(\d+)$/.exec(x),k=m?m[1]:x,l=a[a.length-1];if(m&&l&&l.k===k){l.n++;l.v+=+m[2]}else a.push({k,n:1,v:m?+m[2]:0,raw:m?null:x});return a},[]).map(g=>g.raw||g.k+(g.n>1?" ×"+g.n:"")+" −"+g.v).join(", "))}</span>`:"")}
  draw();drawPins();save();spxQueue();
 }
 
