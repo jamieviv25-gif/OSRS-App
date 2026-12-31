@@ -150,7 +150,8 @@ const qavg=q=>q.reduce((s,[a,b])=>s+(a+b)/2,0)/q.length;
 // ---------- which rows apply ----------
 function curVi(e){if(!e.v.length)return -1;const v=UI.vi[e.n];return v==null||v>=e.v.length?(e.dv||0):v}
 function rowsOf(e,vi){const rs=e.t.filter(r=>r[VI]===-1||(e.k==='cum'?r[VI]<=vi:r[VI]===vi));if(!e.tm)return rs;const m=teamMul(e);
-  return rs.map(r=>r[UN]&&!r[PET]?Object.assign(r.slice(),{[P]:Math.min(1,r[P]*m)}):r)}
+  const pet=1/(800*Math.min(5,Math.max(1,Math.round(+rset(e).size||1)))); // Little Nightmare: 1/800 solo, 1/1,600 duo ... 1/4,000 for 5 or more (wiki)
+  return rs.map(r=>r[UN]&&!r[PET]?Object.assign(r.slice(),{[P]:Math.min(1,r[P]*m)}):e.tm==='nm'&&iname(r[IT])==='Little Nightmare'?Object.assign(r.slice(),{[P]:pet}):r)}
 
 // ---------- raid models ----------
 function toaRL(l){return l<=310?l:l<=430?310+(l-310)/3:350+(l-430)/6}
@@ -173,7 +174,8 @@ function raidModel(e,vi){ // returns {pu: chance of a unique for you, uw: Map it
     const size=Math.max(1,+s.size||1),mode=vi;
     const pu=mode===0?0:(mode===2?1/7.7:1/9.1)/size,mul=mode===0?.2:mode===2?1.15:1;
     const hmOnly=new Set(['Holy ornament kit','Sanguine ornament kit','Sanguine dust']);
-    const ter=r=>{const nm=iname(r[IT]);if(mode===0&&nm!=='Clue scroll (elite)')return 0;if(hmOnly.has(nm)&&mode!==2)return 0;return r[P]};
+    const ter=r=>{const nm=iname(r[IT]);if(mode===0&&nm!=='Clue scroll (elite)')return 0;if(hmOnly.has(nm)&&mode!==2)return 0;
+      if(nm==='Clue scroll (elite)')return [1,3,3.5][mode]/25;if(nm==="Lil' Zik"&&mode===2)return 1/500;return r[P]}; // wiki: these two depend on the mode
     return {pu,rolls:3,distinct:false,qavg:r=>Math.max(1,qavg(r[QT])*mul),qty:r=>{const [a,b]=r[QT][0];return Math.max(1,Math.round((a+Math.random()*(b-a))*mul))},qmul:mul,
       ter,terOn:(r)=>ter(r),uw:r=>r[P],rows,note:mode===0?'Entry Mode has no purple chance and gives 80% less common loot.':`Deathless ${size===1?'solo':size+'-player'} raid: ${(pu*100).toFixed(2)}% chance of a purple for you each raid.`}}
   if(e.k==='toa'){
