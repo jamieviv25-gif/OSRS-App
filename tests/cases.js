@@ -9,7 +9,7 @@ const C=[];const W=(id,base,on,off)=>C.push({id,off:off?mix(base,off):base,on:mi
 const X=(id,base,on,expect,off)=>C.push({id,off:off?mix(base,off):base,on:mix(base,on),expect});
 const near=(a,b,t=1e-9)=>Math.abs(a-b)<=t*Math.max(1,Math.abs(b));
 /* ---- melee: boosts, prayers, stances, levels ---- */
-for(let i=1;i<=4;i++)W("melee potion "+i,M,{pot:i},{pot:0});
+for(let i=1;i<=5;i++)W("melee potion "+i,M,{pot:i},{pot:0});
 for(let i=1;i<=6;i++)W("melee prayer "+i,M,{pray:i},{pray:0});
 for(const s of ["accurate","controlled","defensive"])W("melee stance "+s,M,{mstance:s});
 for(const t of ["stab","slash","crush"])W("attack type "+t,mix(M,{gear:{weapon:"Zamorakian hasta"}}),{mtype:t});
@@ -139,6 +139,9 @@ for(const [l,p] of [[0,0],[150,2],[300,4],[500,6]])W("ToA raid level "+l+" path 
 for(const n of [2,3,4,8])W("ToA party "+n,mix(M,{mon:"Zebak (Normal)",set:{toaLvl:300,toaParty:1}}),{set:{toaParty:n}});
 for(const n of [1,3,4])W("ToB party "+n,mix(M,{mon:"Verzik Vitur (Normal mode, Phase 3)",set:{tobParty:5}}),{set:{tobParty:n}});
 for(const n of [1,3,4])W("ToB entry party "+n,mix(M,{mon:"Verzik Vitur (Entry mode, Phase 3)",set:{tobParty:5}}),{set:{tobParty:n}});
+/* Ruby bolts take a share of the HP the boss really has: in a trio a Nylocas Prinkipas has 300, not 400 */
+for(const w of ["Armadyl crossbow","Zaryte crossbow"])W("ruby bolts use the party's boss HP, "+w,mix(RG,{mon:"Nylocas Prinkipas (Magic)",gear:{weapon:w,ammo:"Ruby dragon bolts (e)"},set:{tobParty:5}}),{set:{tobParty:3}});
+W("ruby bolts use ToA raid level HP",mix(RG,{mon:"Obelisk (Tombs of Amascut)",gear:{weapon:"Zaryte crossbow",ammo:"Ruby dragon bolts (e)"},set:{toaLvl:0,toaParty:1}}),{set:{toaLvl:300}});
 for(const n of [2,5,10])W("CoX party "+n,mix(M,{mon:"Tekton (Normal)",set:{coxParty:1}}),{set:{coxParty:n}});
 W("vardorvis defence over HP",mix(M,{mon:"Vardorvis (Post-quest)"}),{pray:6});
 /* ---- options the wiki calculator doesn't have: hand-written wiki rules ---- */

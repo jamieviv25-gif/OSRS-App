@@ -1,5 +1,5 @@
 // Translate one of our test cases (plus what our page resolved: attack type, spell) into a wiki-calculator case.
-const POT={melee:[[],["ATTACK","STRENGTH"],["SUPER_COMBAT"],["OVERLOAD_PLUS"],["SMELLING_SALTS"]],ranged:[[],["RANGING"],["OVERLOAD_PLUS"],["SMELLING_SALTS"]],magic:[[],["MAGIC"],["IMBUED_HEART"],["SATURATED_HEART"],["OVERLOAD_PLUS"],["SMELLING_SALTS"]]};
+const POT={melee:[[],["ATTACK","STRENGTH"],["SUPER_COMBAT"],["OVERLOAD_PLUS"],["SMELLING_SALTS"],["SUPER_COMBAT"]],ranged:[[],["RANGING"],["OVERLOAD_PLUS"],["SMELLING_SALTS"]],magic:[[],["MAGIC"],["IMBUED_HEART"],["SATURATED_HEART"],["OVERLOAD_PLUS"],["SMELLING_SALTS"]]};
 const PRAY={melee:[[],["CLARITY_OF_THOUGHT","BURST_OF_STRENGTH"],["IMPROVED_REFLEXES","SUPERHUMAN_STRENGTH"],["INCREDIBLE_REFLEXES","ULTIMATE_STRENGTH"],["CHIVALRY"],["PIETY"],["ZEAL"]],ranged:[[],["SHARP_EYE"],["HAWK_EYE"],["EAGLE_EYE"],["DEADEYE"],["RIGOUR"]],magic:[[],["MYSTIC_WILL"],["MYSTIC_LORE"],["MYSTIC_MIGHT"],["MYSTIC_VIGOUR"],["AUGURY"]]};
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 module.exports=function toWiki(c,ours){

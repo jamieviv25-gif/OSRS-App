@@ -282,6 +282,7 @@ body.subon svg#dist{height:64px}
 <section class="c2" aria-label="Boosts and style">
 <h2>Boosts</h2>
 <div class="fld"><span class="lab">Potion <b id="pot-n"></b></span><div class="opts ic" id="pot" role="group" aria-label="Potion"></div></div>
+<div class="fld hide" id="pot2-f"><span class="lab">Strength potion <b id="pot2-n"></b></span><div class="opts ic" id="pot2" role="group" aria-label="Strength potion"></div></div>
 <div class="fld"><span class="lab">Prayer <b id="pray-n"></b></span><div class="opts ic" id="pray" role="group" aria-label="Prayer"></div></div>
 <h2 style="margin-top:12px">Style</h2>
 <div class="fld" data-for="melee"><span class="lab">Attack type</span><div class="opts" id="m-type" role="group" aria-label="Attack type"></div></div>
@@ -398,15 +399,18 @@ const $=id=>document.getElementById(id);
 const F=Math.floor;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const POTS={
- melee:[["None",0,0],["Attack + strength potion",3,.10],["Super combat / super set",5,.15],["Overload (+)",6,.16],["Smelling salts",11,.16]],
+ melee:[["None",0,0],["Attack + strength potion",3,.10],["Super combat potion",5,.15],["Overload (+)",6,.16],["Smelling salts",11,.16],["Divine super combat potion",5,.15]],
  ranged:[["None",0,0],["Ranging / divine ranging",4,.10],["Overload (+)",6,.16],["Smelling salts",11,.16]],
  magic:[["None",0,0],["Magic potion",4,0],["Imbued heart",1,.10],["Saturated heart",4,.10],["Overload (+)",6,.16],["Smelling salts",11,.16]]};
 const PRAY={
  melee:[["None",1,1],["Clarity + Burst of Strength",1.05,1.05],["Improved Reflexes + Superhuman",1.10,1.10],["Incredible Reflexes + Ultimate",1.15,1.15],["Chivalry",1.15,1.18],["Piety",1.20,1.23],["Zeal",1.25,1.28]],
  ranged:[["None",1,1],["Sharp Eye",1.05,1.05],["Hawk Eye",1.10,1.10],["Eagle Eye",1.15,1.15],["Deadeye",1.18,1.18],["Rigour",1.20,1.23]],
  magic:[["None",1,0],["Mystic Will",1.05,0],["Mystic Lore",1.10,.01],["Mystic Might",1.15,.02],["Mystic Vigour",1.18,.03],["Augury",1.25,.04]]};
+/* button order; saved setups store a potion's place in POTS, so new ones go at the end of POTS and are only shown elsewhere */
+const POTO={melee:[0,1,2,5,3,4]};
+const STRRNG=/^(Eclipse atlatl|Hunter's spear)/;
 const IC=f=>f?"icons/"+f+".png":"";
-const POTI={melee:["","Attack_potion4","Super_combat_potion4","Overload_plus4","Smelling_salts_2"],ranged:["","Ranging_potion4","Overload_plus4","Smelling_salts_2"],magic:["","Magic_potion4","Imbued_heart","Saturated_heart","Overload_plus4","Smelling_salts_2"]};
+const POTI={melee:["","Attack_potion4","Super_combat_potion4","Overload_plus4","Smelling_salts_2","sup/Divine_super_combat_potion(4)"],ranged:["","Ranging_potion4","Overload_plus4","Smelling_salts_2"],magic:["","Magic_potion4","Imbued_heart","Saturated_heart","Overload_plus4","Smelling_salts_2"]};
 const PRAI={melee:["","Burst_of_Strength","Superhuman_Strength","Ultimate_Strength","Chivalry","Piety","Zeal"],ranged:["","Sharp_Eye","Hawk_Eye","Eagle_Eye","Deadeye","Rigour"],magic:["","Mystic_Will","Mystic_Lore","Mystic_Might","Mystic_Vigour","Augury"]};
 const CHO={
  "m-type":[["stab","Stab","White_dagger"],["slash","Slash","Rune_scimitar"],["crush","Crush","Rune_mace"]],
@@ -565,10 +569,13 @@ function paint(){
  const st=S.style;
  for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-pressed",b.dataset.s===st);
  for(const l of document.querySelectorAll("[data-for]"))l.classList.toggle("hide",!l.dataset.for.split(" ").includes(st));
- grp("pot",POTS[st].map((o,i)=>[i,o[0],POTI[st][i]]),S.pot[st]);
+ const pots=(id,t)=>{grp(id,(POTO[t]||POTS[t].map((_,i)=>i)).map(i=>[i,POTS[t][i][0],POTI[t][i]]),S.pot[t]);$(id+"-n").textContent=POTS[t][S.pot[t]][0]};
+ pots("pot",st);
+ /* these ranged weapons hit with Strength, so the melee potion sets their max hit */
+ {const on=st==="ranged"&&STRRNG.test(S.gear.weapon||"");$("pot2-f").classList.toggle("hide",!on);if(on)pots("pot2","melee")}
  grp("pray",PRAY[st].map((o,i)=>[i,o[0],PRAI[st][i]]),S.pray[st]);
  {const w0=item(S.gear.weapon),known=!S.gear.weapon||!!w0;/* items may still be loading on startup: don't "correct" settings against a weapon we can't see yet */if(known&&st==="melee")S["m-type"]=validType(w0,S["m-type"]);if(known&&st==="magic")S["g-spell"]=String(spellIdx());const ty=typesFor(w0);for(const k in CHO)grp(k,k==="m-type"?CHO[k].filter(o=>ty.includes(o[0])):CHO[k],S[k])}
- $("pot-n").textContent=POTS[st][S.pot[st]][0];$("pray-n").textContent=PRAY[st][S.pray[st]][0];$("g-spell-n").textContent=SPELLS[num(S["g-spell"])][0];
+ $("pray-n").textContent=PRAY[st][S.pray[st]][0];$("g-spell-n").textContent=SPELLS[num(S["g-spell"])][0];
  drPaint();
  $("thrall-n").textContent=CHO.thrall[num(S.thrall)][1].replace(/ \(.*$/,"");
  S.buffs=S.buffs||{};
@@ -907,7 +914,7 @@ function compute(o={}){
   const stance=S["r-stance"],s=stance==="accurate"?3:0;
   var bR=boost(num(S["lv-rng"]),pot);
   /* Eclipse atlatl: max hit uses boosted Strength (melee potion) and melee strength bonus (wiki: Eclipse atlatl) */
-  const atl=/^(Eclipse atlatl|Hunter's spear)/.test(wn),bSt=atl?boost(num(S["lv-str"]),POTS.melee[S.pot.melee]):bR;
+  const atl=STRRNG.test(wn),bSt=atl?boost(num(S["lv-str"]),POTS.melee[S.pot.melee]):bR;
   let eA=F(bR*pr[1])+s+8,eS=F(bSt*pr[2])+s+8;
   if(e.void){eA=fac(eA,11,10);eS=e.void==="elite"?fac(eS,9,8):fac(eS,11,10)}
   if(atl)steps.push([wn.replace(/ \(.*/,"")+": damage from Strength "+bSt+" and strength bonus +"+g.str,""]);
@@ -1097,7 +1104,7 @@ function compute(o={}){
   if(st==="magic"&&spell&&/^Twinflame staff/.test(wn)&&el&&/(Bolt|Blast|Wave)$/.test(spell[0]))AD=AD.map(hd=>hdW(hd,h=>[{p:1,s:[h.s[0],[F(h.s[0][0]*4/10),h.s[0][1]]]}]));
   const corpbane=st==="magic"||(S["m-type"]==="stab"&&(/^Osmumten's fang/.test(wn)||/halberd/i.test(wn)||(/spear/i.test(wn)&&!/^Blue Moon spear/.test(wn))));
   if(mb==="Corporeal Beast"&&!corpbane)AD=AD.map(hd=>hdT(hd,TF.div(2)));
-  if(bolt&&bolt.t==="Ruby"){const P0=.06*((bolt.acb?2:1)+(S.kdiary!==false?.1:0)),ef=Math.min(bolt.zcb?110:100,F(num(MS.hp)*(bolt.zcb?22:20)/100));AD=AD.map(hd=>hdT(hd,(d,a)=>{const P=bolt.zs&&a?1:P0;return [[P,ef,a],[1-P,d,a]]}))}
+  if(bolt&&bolt.t==="Ruby"){const P0=.06*((bolt.acb?2:1)+(S.kdiary!==false?.1:0)),ef=Math.min(bolt.zcb?110:100,F(num(m.hp)*(bolt.zcb?22:20)/100));AD=AD.map(hd=>hdT(hd,(d,a)=>{const P=bolt.zs&&a?1:P0;return [[P,ef,a],[1-P,d,a]]}))}
   if(st==="ranged"&&/^Aquanite hopper/.test(G("shield"))&&wcat==="Crossbow"&&max>0){const a2=chance(F(atk*2/3),def),m2=F(max/3);AD.push(hdMerge([{p:.89,s:[[0,false]]},...hdScale(lin(a2,0,m2),.11)]))}
   return AD};
  let AD=build(hc);
@@ -1567,7 +1574,7 @@ $("clear-gear").addEventListener("click",()=>{S.gear={};paint()});
 document.querySelector("main").addEventListener("click",e=>{
  const b=e.target.closest(".ob");if(!b)return;
  const id=b.parentElement.id,v=b.dataset.v;
- if(id==="pot")S.pot[S.style]=+v;else if(id==="pray")S.pray[S.style]=+v;else if(id==="buffs"){S.buffs=S.buffs||{};S.buffs[v]=!S.buffs[v]}else if(id==="bpd")S.bpDart=v;else S[id]=v;
+ if(id==="pot")S.pot[S.style]=+v;else if(id==="pot2")S.pot.melee=+v;else if(id==="pray")S.pray[S.style]=+v;else if(id==="buffs"){S.buffs=S.buffs||{};S.buffs[v]=!S.buffs[v]}else if(id==="bpd")S.bpDart=v;else S[id]=v;
  paint();
  const nb=$(id).querySelector(`[data-v="${v}"]`);if(nb)nb.focus();
 });
