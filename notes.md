@@ -1,0 +1,1 @@
+- Every potion now shows under Boosts on the Melee, Ranged and Magic tabs, and you can pick any of them at any time. A melee, a ranged and a magic potion can be on together; overload and smelling salts boost all three styles.
