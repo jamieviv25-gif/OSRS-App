@@ -12,10 +12,10 @@ const rel=(a,b)=>Math.abs(a-b)/Math.max(1e-9,Math.abs(b));
  for(const s of sides){const {c,side,r}=s;const F=m=>fails.push({id:c.id,side,m});
   if(r.err){F(r.err);continue}const o=r.r;s.o=o;
   /* 1. what the page shows matches the engine, and the engine agrees with itself */
-  if(!c[side].spec){if(r.o_max!==String(o.max))F("shown max "+r.o_max+" but engine "+o.max);
+  if(!c[side].spec){if(r.o_max!==String(o.norm))F("shown max "+r.o_max+" but engine "+o.norm);
   if(r.o_dps!==o.dps.toFixed(2))F("shown DPS "+r.o_dps+" vs "+o.dps.toFixed(2));
   if(r.o_acc!==(o.acc*100).toFixed(1)+"%")F("shown accuracy "+r.o_acc);
-  if(!r.eq.includes(o.dps.toFixed(2))||!r.eq.includes("Max "+o.max))F("strip under the gear disagrees: "+r.eq)}
+  if(!r.eq.includes(o.dps.toFixed(2))||!r.eq.includes("Max "+o.norm))F("strip under the gear disagrees: "+r.eq)}
   if(o.max!==o.dmax)F("max shown "+o.max+" but the real highest hit is "+o.dmax);
   if(rel(o.dps,o.per/(o.eT*.6)+o.td)>1e-9)F("DPS isn't damage/attack time");
   if(o.ttk!=null&&o.dps>0&&o.ttk<o.hp/o.dmax*o.eT*.6*0.999-1e-9&&!o.td)F("kill time faster than max hits allow");

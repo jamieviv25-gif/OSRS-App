@@ -1,0 +1,5 @@
+// Picking Verzik P1 must not freeze the page: two-hit weapons (dual macuahuitl) against her random 0-10 cap used to take ~20 ms a try, seconds for a whole bank search.
+const {open}=require('./lib');(async()=>{const {b,p,errs}=await open('http://localhost:8790/index.html');
+const r=await p.evaluate(()=>__E(`(()=>{pickMon("Verzik Vitur (Normal mode, Phase 1)");S.style="melee";S.pot.melee=2;S.gear={weapon:"Dual macuahuitl",head:"Torva full helm (Restored)",body:"Torva platebody (Restored)",legs:"Torva platelegs (Restored)",ring:"Ultor ring",hands:"Ferocious gloves",neck:"Amulet of rancour"};
+ compute();const t=performance.now();let d;for(let i=0;i<40;i++)d=compute();return [(performance.now()-t)/40,d.dps,d.max,d.ttk()]})()`));
+console.log('ms per try '+r[0].toFixed(2)+', dps '+r[1]+', max '+r[2]+', kill '+r[3]);const ok=r[0]<4;console.log(ok?'✓ fast enough':'✗ too slow (limit 4 ms)');console.log('page errors:',errs.length?errs:'none');await b.close();process.exit(ok&&!errs.length?0:1)})();

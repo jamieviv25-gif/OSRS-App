@@ -20,7 +20,7 @@ module.exports=`window.T={
   if(S.style==="melee")S["m-type"]=validType(item(S.gear.weapon),S["m-type"]);
   if(S.drMax){S.dr=maxDrSet()}
   const R=compute({spec:!!c.spec}),t=R.dps>0?R.ttk():Infinity;
-  return {max:R.max,maxRoll:R.maxRoll,dmax:R.dmax,acc:R.hc,dps:R.dps,ttk:isFinite(t)?t:null,per:R.per,eT:R.eT,td:R.td,hp:R.hp,aR:R.aR,dR:R.dR,ticks:R.ticks,mtype:S["m-type"],gear:Object.assign({},S.gear),dart:BPRE.test(S.gear.weapon||"")&&!S.gear.ammo?bpDart()[0]:null,spellName:S.style==="magic"?SPELLS[spellIdx()][0]:null,powered:S.style==="magic"&&!!SPELLS[spellIdx()][3],steps:R.steps.map(s=>s.join(": "))}},
+  return {max:R.max,norm:R.norm,maxRoll:R.maxRoll,dmax:R.dmax,acc:R.hc,dps:R.dps,ttk:isFinite(t)?t:null,per:R.per,eT:R.eT,td:R.td,hp:R.hp,aR:R.aR,dR:R.dR,ticks:R.ticks,mtype:S["m-type"],gear:Object.assign({},S.gear),dart:BPRE.test(S.gear.weapon||"")&&!S.gear.ammo?bpDart()[0]:null,spellName:S.style==="magic"?SPELLS[spellIdx()][0]:null,powered:S.style==="magic"&&!!SPELLS[spellIdx()][3],steps:R.steps.map(s=>s.join(": "))}},
  /* the same case through the page itself: paint() + calc() and read the numbers the user sees */
  shown(c){const r=T.run(c);if(r.err)return r;paint();
   const g=id=>document.getElementById(id).textContent;

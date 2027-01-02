@@ -254,7 +254,7 @@ body.subon svg#dist{height:64px}
 <h2 id="r-title" style="margin-top:12px">Result</h2>
 <div class="hero">
 <div class="stat main"><b id="o-dps">0</b><span>DPS</span></div>
-<div class="stat"><b id="o-max">0</b><span>max hit</span></div>
+<div class="stat"><b id="o-max">0</b><span id="o-proc">max hit</span></div>
 <div class="stat"><b id="o-acc">0%</b><span>hit chance</span></div>
 <div class="stat"><b id="o-ttk">0s</b><span>time to kill</span></div>
 </div>
@@ -666,7 +666,8 @@ function chance2(a,d){const std=(x,y)=>x>y?1-(y+2)*(2*y+3)/(x+1)/(x+1)/6:x*(4*x+
 /* ---------- hit distributions ----------
  Same model as the wiki DPS calculator (HitDist.ts): an attack is a list of independent parts; each part is a list of
  weighted outcomes {p, s:[[damage, accurate], ...]} (s holds one or more hitsplats). Effects transform each hitsplat. */
-const HDk=s=>s.map(x=>x[1]?x[0]:-1-x[0]).join(",");
+/* a number for up to 4 hitsplats under 2048 damage (much faster than text), text otherwise */
+const HDk=s=>{if(s.length<5){let k=1;for(const x of s){if(!(x[0]<2047))return s.map(x=>x[1]?x[0]:-1-x[0]).join(",");k=k*4096+(x[1]?x[0]:-1-x[0])+2048}return k}return s.map(x=>x[1]?x[0]:-1-x[0]).join(",")};
 function hdMerge(L){const m=new Map();for(const h of L){if(!(h.p>0))continue;const k=h.s.length===1?(h.s[0][1]?h.s[0][0]:-1-h.s[0][0]):HDk(h.s),o=m.get(k);if(o)o.p+=h.p;else m.set(k,{p:h.p,s:h.s})}return [...m.values()]}
 function hdLin(acc,min,max){max=Math.max(min,max);const r=[];if(acc<1)r.push({p:1-acc,s:[[0,false]]});if(acc>0){const n=max-min+1;for(let d=min;d<=max;d++)r.push({p:acc/n,s:[[d,true]]})}return r}
 /* per-hitsplat transform: f(damage, accurate) -> [[p, damage, accurate], ...]; inacc=false leaves misses alone */
@@ -963,7 +964,7 @@ function compute(o={}){
   /* Holy water: (boosted Ranged + 10) with its own ranged strength only, +60% demonbane, +5 vs Nezikchened (wiki DPS calculator) */
   if(/^Holy water/.test(wn)){const rs=w?w[11]:0;max=F(((bR+10)*(rs+64)+320)/640);if(isDemon)max+=F(max*dbf(60)/100);if(mb==="Nezikchened")max+=5;steps.push(["Holy water: max from Ranged level and its own strength only (+60% vs demons)",max])}
   const am=activeAmmo(),bm=am.match(/^(Opal|Pearl|Ruby|Diamond|Dragonstone|Onyx)( dragon| ascension)? bolts \(e\)/)||[];
-  if(bm[1]&&wcat==="Crossbow"&&(bm[2]===" ascension")===/^Ascension crossbow/.test(wn))bolt={t:bm[1],asc:bm[2]===" ascension",lvl:bR,zcb:/^Zaryte crossbow/.test(wn),zs:!!(SP&&SP.zcb),acb:!!(SP&&SP.acb)};
+  if(!o.nobolt&&bm[1]&&wcat==="Crossbow"&&(bm[2]===" ascension")===/^Ascension crossbow/.test(wn))bolt={t:bm[1],asc:bm[2]===" ascension",lvl:bR,zcb:/^Zaryte crossbow/.test(wn),zs:!!(SP&&SP.zcb),acb:!!(SP&&SP.acb)};
   const rt=wcat==="Thrown"?"rl":wcat==="Bow"?"rs":/^(Crossbow|Chinchompas)$/.test(wcat)?"rh":wcat==="Salamander"?"mix":S["r-ammo"];
   const rdef=rt==="mix"?F((num(m.rl)+num(m.rs)+num(m.rh))/3):num(m[rt]);
   def=SP&&SP.atl?(9+num(m.mag))*(num(m.mdef)+64):(num(m.def)+9)*(rdef+64);
@@ -1216,10 +1217,15 @@ function compute(o={}){
  if(immune){AD=[[{p:1,s:[[0,false]]}]];hc=0;steps.push([immune,"0 damage"])}
  else if(NT.length){
   /* all monster rules composed per hitsplat (cached); outcomes with several hitsplats are added up, since only the total matters from here */
-  const C=new Map(),comp=(d,a)=>{const k=a?d:-1-d;let c=C.get(k);if(c)return c;let cur=[[1,d,a]];
+  const C=new Map(),ids=new Map(),comp=(d,a)=>{const k=a?d:-1-d;let c=C.get(k);if(c)return c;let cur=[[1,d,a]];
    for(const [,f,ia] of NT){const nx=[];for(const [q,dd,aa] of cur){const r=(!aa&&ia===false)?[[1,dd,aa]]:f(dd,aa);for(const [q2,d2,a2] of r)if(q2>0)nx.push([q*q2,d2,a2])}cur=nx}
+   const mg=new Map();for(const x of cur){const y=x[2]?x[1]:-1-x[1],o=mg.get(y);if(o)o[0]+=x[0];else mg.set(y,x.slice())}cur=[...mg.values()];
+   const ck=cur.map(x=>x.join()).join(";");cur.id=ids.get(ck);if(cur.id==null)ids.set(ck,cur.id=ids.size);
    C.set(k,cur);return cur};
-  AD=AD.map(hd=>{const out=[];for(const h of hd){
+  /* outcomes with several hitsplats that end up with the same spread (e.g. everything over Verzik P1's cap) are added together first:
+     working each one out froze the page for seconds on two-hit weapons */
+  AD=AD.map(hd=>{const out=[],grp=new Map();for(const h of hd)if(h.s.length>1){let k=h.s[0][1]?1:2;for(const x of h.s)k=k*2048+comp(x[0],x[1]).id;const o=grp.get(k);if(o)o.p+=h.p;else grp.set(k,{p:h.p,s:h.s})}
+   for(const h of hd.filter(x=>x.s.length===1).concat([...grp.values()])){
    if(h.s.length===1){for(const [q,d,a] of comp(h.s[0][0],h.s[0][1]))out.push({p:h.p*q,s:[[d,a]]});continue}
    let tot=new Map([[0,1]]);for(const sp of h.s){const r=comp(sp[0],sp[1]),nx=new Map();for(const [t,q] of tot)for(const [q2,d2] of r)nx.set(t+d2,(nx.get(t+d2)||0)+q*q2);tot=nx}
    for(const [t,q] of tot)out.push({p:h.p*q,s:[[t,h.s[0][1]]]})}return hdMerge(out)});
@@ -1256,7 +1262,8 @@ function compute(o={}){
     multi-hit weapons and the P4 void chain speed-up were missing from it (2026-12-18 option audit). */
  const parts=AD.map(hd=>hd.reduce((a,h)=>Math.max(a,hdSum(h)),0)),dmax=parts.reduce((a,b)=>a+b,0);
  if(!immune&&dmax!==max)steps.push(["Highest hit after every effect",parts.length>1?parts.join(" + ")+" = "+dmax:dmax]);
- return {max:dmax,maxRoll:max,parts,min,hc,dps,per,ticks,eT,td,steps,hp:num(m.hp),ttk,hist,htkT,dmax,aR:atk,dR:def,bmdef,mdef:num(m.mdef)};
+ /* norm: the highest hit without an enchanted bolt effect; the page shows it as the max hit, with the proc's max beside it */
+ return {max:dmax,get norm(){return bolt?compute(Object.assign({},o,{nobolt:1})).max:dmax},maxRoll:max,parts,min,hc,dps,per,ticks,eT,td,steps,hp:num(m.hp),ttk,hist,htkT,dmax,aR:atk,dR:def,bmdef,mdef:num(m.mdef)};
 }
 
 /* Situational inputs: shown only when the gear or target needs them */
@@ -1368,12 +1375,12 @@ function calc(){
  try{sitPaint()}catch(e){}
  R=compute();
  $("o-dps").textContent=R.dps.toFixed(2);
- $("o-max").textContent=R.max;$("o-max").title=R.parts.length>1?"Hits: "+R.parts.join(" + "):R.maxRoll!==R.max?"Base max "+R.maxRoll+" before effects":"";
+ const nx=R.norm,px=R.max>nx;$("o-max").textContent=nx;$("o-proc").textContent="max hit"+(px?" · "+R.max+" on bolt proc":"");$("o-max").title=px?"Normal max hit "+nx+"; "+R.max+" when the enchanted bolt effect goes off (counted in DPS)":R.parts.length>1?"Hits: "+R.parts.join(" + "):R.maxRoll!==R.max?"Base max "+R.maxRoll+" before effects":"";
  $("o-acc").textContent=(R.hc*100).toFixed(1)+"%";
  const t=R.dps>0?R.ttk():Infinity;
  $("o-ttk").textContent=isFinite(t)?(t>=120?(t/60).toFixed(1)+"m":t.toFixed(1)+"s"):"never";
  /* the headline numbers again right under the equipment, so you see them while changing gear (2026-12-17) */
- $("eq-dps").innerHTML=`<b>${R.dps.toFixed(2)}</b><span class="u">DPS</span><span>Max <b>${R.max}</b></span><span title="Average damage per attack, misses included">Avg hit <b>${R.per.toFixed(1)}</b></span><span>Accuracy <b>${(R.hc*100).toFixed(1)}%</b></span><span>Kill <b>${esc($("o-ttk").textContent)}</b></span>`;
+ $("eq-dps").innerHTML=`<b>${R.dps.toFixed(2)}</b><span class="u">DPS</span><span>Max <b>${nx}</b>${px?` (${R.max} proc)`:""}</span><span title="Average damage per attack, misses included">Avg hit <b>${R.per.toFixed(1)}</b></span><span>Accuracy <b>${(R.hc*100).toFixed(1)}%</b></span><span>Kill <b>${esc($("o-ttk").textContent)}</b></span>`;
  const mn=S.monName||"custom target";
  $("r-title").textContent={melee:"Melee",ranged:"Ranged",magic:"Magic"}[S.style]+" vs "+mn;
  const tb=$("steps");tb.textContent="";
@@ -1404,7 +1411,7 @@ let CMP=[null,null,null,null];try{const c=JSON.parse(localStorage.getItem("dps-c
 const CMPKEEP=["monName","monStats","dr"]; /* the slot is measured against the target you have now */
 function cmpSnap(){const x=structuredClone(S);for(const k of CMPKEEP)delete x[k];delete x.gearBy;delete x.kitBy;delete x.inv;delete x.locks;return x}
 function cmpEval(snap){const S0=S,cur={};for(const k of CMPKEEP)cur[k]=S0[k];
- S=Object.assign(structuredClone(S0),structuredClone(snap),structuredClone(cur));let r;try{r=compute()}finally{S=S0}return r}
+ S=Object.assign(structuredClone(S0),structuredClone(snap),structuredClone(cur));let r;let nm;try{r=compute();nm=r.norm}finally{S=S0}return Object.defineProperty(r,"norm",{value:nm})}
 function cmpSave(){try{localStorage.setItem("dps-cmp",JSON.stringify(CMP))}catch(e){}}
 function drawPins(){
  const res=CMP.map(c=>c?cmpEval(c.s):null),top=Math.max(.01,...res.filter(Boolean).map(r=>r.dps));
@@ -1415,7 +1422,7 @@ function drawPins(){
   return `<div class="cmps full${r.dps>=top-1e-9&&res.filter(Boolean).length>1?" best":""}" data-i="${i}">
   <input data-name="${i}" value="${esc(c.name)}" aria-label="Name of slot ${i+1}">
   <div class="gear">${["weapon","ammo","head","body","legs","shield","cape","neck","hands","feet","ring"].filter(sl=>g[sl]).map(sl=>{const it=item(g[sl]);return it?`<span class="g" title="${esc(it[0])}">${icon(it[3])}</span>`:""}).join("")}</div>
-  <div><span class="big">${r.dps.toFixed(2)}</span> <span class="sm">DPS · ${SN[c.s.style]||""} · max ${r.max} · ${(r.hc*100).toFixed(1)}% · ${isFinite(t)?(t>=60?F(t/60)+"m "+String(Math.round(t%60)).padStart(2,"0")+"s":t.toFixed(1)+"s"):"never"}</span></div>
+  <div><span class="big">${r.dps.toFixed(2)}</span> <span class="sm">DPS · ${SN[c.s.style]||""} · max ${r.norm}${r.max>r.norm?` (${r.max} proc)`:""} · ${(r.hc*100).toFixed(1)}% · ${isFinite(t)?(t>=60?F(t/60)+"m "+String(Math.round(t%60)).padStart(2,"0")+"s":t.toFixed(1)+"s"):"never"}</span></div>
   <div class="spl" data-i="${i}">With specs: working out…</div>
   <div class="bar" style="width:${Math.max(2,r.dps/top*100)}%"></div>
   <div class="acts"><button class="btn" data-load="${i}" title="Load this setup into the calculator">Load</button><button class="btn" data-put="${i}" title="Replace with your current setup">Replace</button><button class="btn" data-clr="${i}" title="Empty this slot" aria-label="Clear slot ${i+1}">✕</button></div></div>`}).join("");
@@ -1948,7 +1955,9 @@ function bestFromBank(pool){
   if(st==="ranged")return /blessing/i.test(r[0]);
   return !/arrow|bolt|javelin|dart|knife|thrownaxe/i.test(r[0])};
  /* DPS, with a tiny tie-break on gear stats so slots that don't change the max hit (e.g. legs with a best-of-rolls weapon) still get the strongest item instead of staying empty. */
- const sc=()=>{let t=0;for(const sl in S.gear){const r=item(S.gear[sl]);if(r)t+=Math.max(0,score(r))}return compute().dps+t*1e-7};
+ /* the runs below try many of the same sets again, so each set is worked out once; these are the only settings the search changes */
+ const seen=new Map(),sc=()=>{const g=S.gear,k=[g.weapon,g.ammo,g.head,g.body,g.legs,g.shield,g.cape,g.neck,g.hands,g.feet,g.ring,S["m-type"],S["g-spell"],S["r-ammo"]].join("|");let v=seen.get(k);if(v!==undefined)return v;
+  let t=0;for(const sl in g){const r=item(g[sl]);if(r)t+=Math.max(0,score(r))}v=compute().dps+t*1e-7;seen.set(k,v);return v};
  const tryWeapon=r=>{wield(r);if(st==="melee"){let bt=S["m-type"],bv=-1;for(const t of typesFor(r)){S["m-type"]=t;const v=sc();if(v>bv){bv=v;bt=t}}S["m-type"]=bt;return bv}
   if(st==="ranged"){let ba=S.gear.ammo&&ammoOk(item(S.gear.ammo))?S.gear.ammo:null;if(!ba)delete S.gear.ammo;let bv=sc();
    for(const a of (by.ammo||[]).filter(ammoOk)){S.gear.ammo=a[0];const v=sc();if(v>bv){bv=v;ba=a[0]}}
@@ -2147,7 +2156,7 @@ function simCard(i){
  const g=best.S.gear;
  return `<div class="simc"><h3>${esc(c.name)}</h3><div class="sm">${esc(formLabel(c.form))} · ${c.hp} HP</div>
  <div><span class="big">${best.dps.toFixed(2)}</span> <span class="sm">DPS · ${best.st} · ${fmtT(best.ttk(c.hp))}</span></div>
- <div class="sm">Max ${best.max} · ${(best.hc*100).toFixed(1)}% accuracy${best.st==="magic"?" · "+esc(SPELLS[num(best.S["g-spell"])][0]):""}</div>
+ <div class="sm">Max ${best.norm}${best.max>best.norm?` (${best.max} proc)`:""} · ${(best.hc*100).toFixed(1)}% accuracy${best.st==="magic"?" · "+esc(SPELLS[num(best.S["g-spell"])][0]):""}</div>
  <div class="gear">${SLOTO.filter(s=>g[s]).map(s=>{const r=item(g[s]);return r?`<span class="g" title="${esc(r[0])}">${icon(r[3])}</span>`:""}).join("")}${/blowpipe \(Charged\)$/i.test(g.weapon||"")&&!g.ammo?(()=>{const d=bpDart(),r=dartItem(d[0]);return r?`<span class="g" title="Blowpipe darts: ${esc(d[0])}">${icon(r[3])}</span>`:""})():""}</div>
  ${c.count?`<div class="cnt">×${c.count} in the run · ${fmtT(c.count*best.ttk(c.hp))} in total</div>`:""}
  ${c.note?`<div class="sm" style="color:var(--ink)">${esc(c.note)}</div>`:""}
@@ -2185,7 +2194,7 @@ async function simRun(){
   const fs=/ Warden \(Active\)$/.test(c.form)?["Tumeken's Warden (Active)","Elidinis' Warden (Active)"]:[c.form];
   for(const st of ["melee","ranged","magic"]){let bx=null;
    for(const f of fs){Object.assign(S,structuredClone(S0));pickMon(f);S.style=st;S.slay=false;if(maxDr&&(!RUNS[raid]||c.boss)||S.drMax){S.dr=maxDrSet();/* solo runs (Inferno, Colosseum): one spec bar at the final boss, i.e. 2 drain specs, not a raid team's worth */if(RUNS[raid]&&!S.drMax)for(const k in S.dr)S.dr[k]=Math.min(S.dr[k],2)}else if(RUNS[raid])S.dr=structuredClone(S0.dr||{});
-    bestFromBank(useBank?null:allPool());const x=compute();if(!bx||x.dps>bx.dps)bx={st,dps:x.dps,max:x.max,hc:x.hc,ttk:x.ttk,S:structuredClone(S),f}}
+    bestFromBank(useBank?null:allPool());const x=compute();if(!bx||x.dps>bx.dps)bx={st,dps:x.dps,max:x.max,norm:x.norm,hc:x.hc,ttk:x.ttk,S:structuredClone(S),f}}
    res.push(bx);
   }
   c.res=res;Object.assign(S,structuredClone(S0));simPaint();

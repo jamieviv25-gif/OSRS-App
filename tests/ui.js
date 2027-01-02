@@ -28,7 +28,7 @@ const SC=[
 ];
 (async()=>{const {b,p,errs}=await open(url);await p.evaluate(h=>window.__E(h),H);
  const read=()=>p.evaluate(()=>{const g=id=>document.getElementById(id).textContent;return {max:g("o-max"),acc:g("o-acc"),dps:g("o-dps"),ttk:g("o-ttk"),eq:g("eq-dps")}});
- const expect=()=>p.evaluate(()=>__E(`(()=>{const R=compute(),t=R.dps>0?R.ttk():Infinity;return {max:String(R.max),acc:(R.hc*100).toFixed(1)+"%",dps:R.dps.toFixed(2),ttk:isFinite(t)?(t>=120?(t/60).toFixed(1)+"m":t.toFixed(1)+"s"):"never"}})()`));
+ const expect=()=>p.evaluate(()=>__E(`(()=>{const R=compute(),t=R.dps>0?R.ttk():Infinity;return {max:String(R.norm),acc:(R.hc*100).toFixed(1)+"%",dps:R.dps.toFixed(2),ttk:isFinite(t)?(t>=120?(t/60).toFixed(1)+"m":t.toFixed(1)+"s"):"never"}})()`));
  const fails=[];let n=0;const noEff=[];
  for(const sc of SC){
   const r0=await p.evaluate(c=>{const r=__E("T.run("+JSON.stringify(c)+")");if(!r.err)__E("paint()");return r},Object.assign({pot:0,pray:0},sc));
