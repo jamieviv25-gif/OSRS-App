@@ -1652,8 +1652,10 @@ const ALT=/Deadman|Nightmare Zone|Echo|Unused/i;
 /* Trim forms: drop side-content copies (Deadman, NMZ, Echo, PvM Arena, events), forms you can't attack,
    and forms whose combat stats are identical to one already kept, so a boss only lists forms that differ in a fight. */
 const SIDEF=/Deadman|Nightmare Zone|Echo|Unused|PvM Arena|LANScape|Realm of Memories/i,NOATT=/^Zalcano \(Armoured\)$|^The Maiden of Sugadinti \(\d+% Health\)$|^Brutus \(Charging\)$/;
+/* every Theatre of Blood mode stays listed, also where Hard has the same stats as Normal (Nylocas Vasilias, Verzik) */
+const L0TOB=()=>MONL.map(r=>r[0]).filter(n=>tobModeOf(n));
 function pruneForms(){const G=new Map();for(const r of MONL){const b=mbase(r[0]);if(!G.has(b))G.set(b,[]);G.get(b).push(r)}
- const keepN=new Set([...Object.values(SIMF).flat(),...Object.values(UPGF).flat(),"Tormented Demon (Shielded)","Tormented Demon (Unshielded)"]),out=[];
+ const keepN=new Set([...L0TOB(),...Object.values(SIMF).flat(),...Object.values(UPGF).flat(),"Tormented Demon (Shielded)","Tormented Demon (Unshielded)"]),out=[];
  const pref=r=>keepN.has(r[0])?0:/\b(Normal|Post-quest|In combat|Regular|Normal mode)\b/.test(r[0])&&!/Hard|Entry|Challenge/.test(r[0])?1:2;
  for(const [b,L0] of G){let L=L0.filter(r=>!NOATT.test(r[0]));const main=L.filter(r=>!SIDEF.test(r[0]));if(main.length)L=main;
   const seen=new Set(),K=new Set();for(const r of [...L].sort((x,y)=>pref(x)-pref(y))){const k=JSON.stringify(r.slice(1));if(seen.has(k)&&!keepN.has(r[0]))continue;seen.add(k);K.add(r)}for(const r of L)if(K.has(r))out.push(r)}
@@ -1662,6 +1664,13 @@ function buildGroups(){pruneForms();MG=new Map();for(const r of MONL){const b=mb
  for(const [b,L] of MG)L.sort((x,y)=>(ALT.test(x[0])?1:0)-(ALT.test(y[0])?1:0))}
 function formLabel(n){const b=mbase(n);const t=n.slice(b.length).trim();return t?t.replace(/^\(|\)$/g,"").replace(/\) \(/g,", ").replace(/\s*\(([^()]*)\)/g,", $1"):"Standard"}
 function defForm(b){const L=MG.get(b)||[];return (L.find(r=>!ALT.test(r[0])&&/\b(Normal|Post-quest|In combat|Regular|Normal mode)\b/.test(r[0])&&!/Hard|Entry|Challenge/.test(r[0]))||L.find(r=>!ALT.test(r[0])&&!/Hard|Entry|Challenge/.test(r[0]))||L.find(r=>!ALT.test(r[0]))||L[0]||[])[0]}
+/* Theatre of Blood mode (Entry / Normal / Hard): one switch for the whole raid, kept in S.tobMode and followed by its bosses, the raid sim and the search */
+const TOB="Theatre of Blood",TOBM=["Entry","Normal","Hard"];
+const tobModeOf=n=>RAIDOF[mbase(n||"")]===TOB?(/\((Entry|Normal|Hard)\b/.exec(n)||[])[1]:undefined;
+const tobMode=()=>TOBM.includes(S.tobMode)?S.tobMode:"Normal";
+const tobSwap=(n,m)=>{const ph=n=>(/Phase \d/.exec(n)||[""])[0],L=(MG.get(mbase(n))||[]).filter(r=>!ALT.test(r[0])&&tobModeOf(r[0])===m);return (L.find(r=>ph(r[0])===ph(n))||L[0]||[n])[0]};
+const raidForm=(b,m)=>RAIDOF[b]===TOB?tobSwap(b,m||tobMode()):defForm(b);
+const tobBtns=m=>TOBM.map(x=>`<button data-tobm="${x}" aria-pressed="${x===m}">${x}</button>`).join("");
 const gBoss=b=>(MG.get(b)||[]).some(r=>r[14]);
 function monSearch(){
  const q=$("mon-q").value.trim().toLowerCase(),box=$("mon-res");
@@ -1672,15 +1681,18 @@ function monSearch(){
  const E=[];
  for(const r in RAIDS){if(f==="nonboss")continue;const bs=RAIDS[r].filter(b=>MG.has(b));if(!bs.length)continue;
   if(!q||hit(r.toLowerCase()+abbr(r)))E.push({k:r,raid:r,lab:r,sm:RUNS[r]?RUNS[r].sm+" · "+bs.length+" monsters":bs.length+" bosses"});
-  else for(const b of bs)if(hit(b.toLowerCase()+abbr(b)+abbr(r)))E.push({k:b,g:b,lab:b,sm:r})}
+  else for(const b of bs)if(hit(b.toLowerCase()+abbr(b)+abbr(r)))E.push({k:b,g:b,lab:b,sm:r});
+  if(r===TOB&&q)for(const m of ["Entry","Hard"]){const t=" "+m.toLowerCase()+" mode "+m.toLowerCase()+"mode"+(m==="Hard"?" hmt hm":" emt"),sm=m+" Mode";
+   if(hit(r.toLowerCase()+abbr(r)+t))E.push({k:r,raid:r,mode:m,lab:r+": "+sm,sm:bs.length+" bosses"});
+   else for(const b of bs)if(hit(b.toLowerCase()+abbr(b)+abbr(r)+t)&&!hit(b.toLowerCase()+abbr(b)+abbr(r)))E.push({k:b,g:b,mode:m,lab:b+": "+sm,sm:r})}}
  for(const [b,L] of MG){if(RAIDOF[b])continue;const bo=gBoss(b);if(f==="boss"&&!bo||f==="nonboss"&&bo)continue;
   if(!hit(b.toLowerCase()+abbr(b))&&!(q&&L.some(r=>hit(r[0].toLowerCase()))))continue;
   const d=MG.get(b).find(r=>r[0]===defForm(b))||L[0];
   E.push({k:b,g:b,lab:b,sm:(L.length>1?L.length+" forms · ":"")+"level "+d[1]+" · "+d[2]+" HP"})}
- const top=e=>e.lab.toLowerCase().startsWith(q)||(ABBR[e.k]||"").split(" ").includes(q)?0:1;
+ const top=e=>e.mode||e.lab.toLowerCase().startsWith(q)||(ABBR[e.k]||"").split(" ").includes(q)?0:1;
  E.sort((a,b)=>top(a)-top(b)||a.lab.localeCompare(b.lab));
  const L=E.slice(0,q?60:300);
- box.innerHTML=L.length?L.map(e=>`<button ${e.raid?`data-r="${esc(e.raid)}"`:`data-g="${esc(e.g)}"`}><span>${e.raid?"<b>"+esc(e.lab)+"</b>":esc(e.lab)}</span><small>${esc(e.sm)}</small></button>`).join(""):`<p style="padding:10px 12px;margin:0">No monsters match.</p>`;
+ box.innerHTML=L.length?L.map(e=>`<button ${e.raid?`data-r="${esc(e.raid)}"`:`data-g="${esc(e.g)}"`}${e.mode?` data-mode="${e.mode}"`:""}><span>${e.raid?"<b>"+esc(e.lab)+"</b>":esc(e.lab)}</span><small>${esc(e.sm)}</small></button>`).join(""):`<p style="padding:10px 12px;margin:0">No monsters match.</p>`;
  box.classList.remove("hide");
 }
 function subPaint(){
@@ -1690,12 +1702,13 @@ function subPaint(){
  document.body.classList.add("subon");
  let h="";
  if(raid)h+=`<div class="chips" role="group" aria-label="${esc(raid)} bosses"><span class="lab">${esc(raid)}</span>`+RAIDS[raid].filter(x=>MG.has(x)).map(x=>`<button data-room="${esc(x)}" aria-pressed="${x===b}"${RLAB[x]&&RUNS[raid]?` title="${esc(x)}"`:""}>${esc(RLAB[x]||x.replace(/^The /,""))}</button>`).join("")+`<button data-sim="${esc(raid)}" style="background:var(--hit);border-color:var(--hit);color:#fff">${RUNS[raid]?"Simulate run":"Simulate raid"}</button></div>`;
- let F2=L.filter(r=>!ALT.test(r[0])||r[0]===n);if(F2.length<1)F2=L;
+ const tm=tobModeOf(n);if(tm)h+=`<div class="chips" role="group" aria-label="Raid mode"><span class="lab">Mode</span>${tobBtns(tm)}</div>`;
+ let F2=L.filter(r=>(!ALT.test(r[0])||r[0]===n)&&(!tm||tobModeOf(r[0])===tm));if(F2.length<1)F2=L;
  if(F2.length>1){
   const P=F2.map(r=>formLabel(r[0]).split(", ")),k=P[0].length,cur=formLabel(n).split(", ");
   if(k>1&&P.every(p=>p.length===k)){
    for(let i=0;i<k;i++){const vals=[...new Set(P.map(p=>p[i]))];if(vals.length<2)continue;
-    h+=`<div class="chips" role="group"><span class="lab">${i?"":"Form"}</span>`+vals.map(v=>`<button data-dim="${i}" data-v="${esc(v)}" aria-pressed="${cur[i]===v}">${esc(v)}</button>`).join("")+`</div>`}
+    h+=`<div class="chips" role="group"><span class="lab">${i&&!tm?"":"Form"}</span>`+vals.map(v=>`<button data-dim="${i}" data-v="${esc(v)}" aria-pressed="${cur[i]===v}">${esc(v)}</button>`).join("")+`</div>`}
   }else h+=`<div class="chips" role="group" aria-label="Form"><span class="lab">Form</span>`+F2.map(r=>`<button data-n="${esc(r[0])}" aria-pressed="${r[0]===n}">${esc(formLabel(r[0]))}</button>`).join("")+`</div>`;
  }
  box.innerHTML=h;box.classList.remove("hide");
@@ -1731,7 +1744,7 @@ function pickMon(n){
  const r=MONL.find(x=>x[0]===n);if(!r)return;
  setTimeout(subPaint,0);
  const a=r[13].split(",");
- S.monName=r[0];delete S.wildy;
+ S.monName=r[0];delete S.wildy;if(tobModeOf(r[0]))S.tobMode=tobModeOf(r[0]);
  S.monStats={cb:r[1],hp:r[2],def:r[3],mag:r[4],matk:r[5],stab:r[6],slash:r[7],crush:r[8],mdef:r[9],rl:r[10],rs:r[11],rh:r[12],undead:a.includes("undead"),attrs:r[13],floor:drainRule(r[0]),floorLvl:drainLvl(r[0]),big:!!r[14],size:r[15]||1,weak:r[16]||"",weakp:r[17]||0,flat:r[18]||0,atkL:r[19]??null,strL:r[20]??null};
  $("mon-q").value="";$("mon-res").classList.add("hide");paint();
 }
@@ -1739,8 +1752,8 @@ $("mon-q").addEventListener("input",monSearch);
 $("mon-q").addEventListener("focus",monSearch);
 $("mon-q").addEventListener("keydown",e=>{if(e.key==="Enter"){const b=$("mon-res").querySelector("button");if(b){e.preventDefault();b.click()}}if(e.key==="Escape")$("mon-res").classList.add("hide")});
 $("mon-res").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
- if(b.dataset.r)userPick(defForm(RAIDS[b.dataset.r].find(x=>MG.has(x))),true);else if(b.dataset.g)userPick(defForm(b.dataset.g),true);else if(b.dataset.n)userPick(b.dataset.n,true)});
-$("mon-sub").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.sim){simOpen(b.dataset.sim);return}if(b.dataset.room)userPick(defForm(b.dataset.room),true);else if(b.dataset.n)userPick(b.dataset.n,true);
+ const md=b.dataset.mode;if(b.dataset.r)userPick(raidForm(RAIDS[b.dataset.r].find(x=>MG.has(x)),md||"Normal"),true);else if(b.dataset.g)userPick(raidForm(b.dataset.g,md),true);else if(b.dataset.n)userPick(b.dataset.n,true)});
+$("mon-sub").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.sim){simOpen(b.dataset.sim);return}if(b.dataset.tobm)userPick(tobSwap(S.monName.replace(/ \(edited\)$/,""),b.dataset.tobm),true);else if(b.dataset.room)userPick(raidForm(b.dataset.room),true);else if(b.dataset.n)userPick(b.dataset.n,true);
  else if(b.dataset.dim){const n=(S.monName||"").replace(/ \(edited\)$/,""),i=+b.dataset.dim,cur=formLabel(n).split(", ");cur[i]=b.dataset.v;
   const L=(MG.get(mbase(n))||[]).filter(r=>!ALT.test(r[0]));const ex=L.find(r=>formLabel(r[0])===cur.join(", "))||L.find(r=>formLabel(r[0]).split(", ")[i]===b.dataset.v);if(ex)userPick(ex[0],true)}});
 document.addEventListener("click",e=>{if(!e.target.closest(".msrch")&&!e.target.closest("#mon-f"))$("mon-res").classList.add("hide")});
@@ -2128,6 +2141,8 @@ let simSrc=null,simRaid=null,simRes=[],simTok=0;
 const SIMF={"Tumeken's Warden":["Tumeken's Warden (Active)","Tumeken's Warden (Core)"],"Elidinis' Warden":["Elidinis' Warden (Damaged)","Elidinis' Warden (Enraged)"],"Verzik Vitur":["Verzik Vitur (Normal mode, Phase 2)","Verzik Vitur (Normal mode, Phase 3)"],"Ocellus":["Ocellus (Phase 1)","Ocellus (Phase 2)","Ocellus (Phase 3)","Ocellus (Phase 4, Aerial)","Ocellus (Phase 4, Ground)"],"Bork":["Bork","The Smorks"],"Great Olm":["Great Olm (Head (Normal))","Great Olm (Left claw (Normal))","Great Olm (Right claw (Normal))"]};
 /* The Fractured Archive: rooms 2-4 are a choice of one boss from each pair (wiki: The Fractured Archive, Raid boss order). */
 const RAIDCH={"The Fractured Archive":[["Ezekiel","Bork"],["Moia","Dreadnoth the Jellied"],["Dagon'hai Elder","Xarth"]]};
+/* the forms a raid sim fights; Theatre of Blood follows the raid mode */
+const simForms=b=>{const L=SIMF[b]||[raidForm(b)];return RAIDOF[b]===TOB?L.map(f=>tobSwap(f,tobMode())):L};
 const SIMHP={"Dagon'hai Elder":3};
 /* Vespula's room ends when the abyssal portal dies (2026-12-20): the raid sim kills the portal, not Vespula. Vespula stays a target of her own in the room chips. */
 const SIMSKIP=new Set(["Vespula"]),SIMNAME={"Abyssal portal":"Vespula · portal"};
@@ -2140,10 +2155,12 @@ function simSrcPaint(){const v=simSrc||(BANK.size?"bank":"bis");for(const b of $
 function simChPaint(){$("sim-maxdr").checked=S.simMaxDr!==false;const ch=RAIDCH[simRaid]||[];
  {const l=$("sim-maxdr").parentNode;l.lastChild.textContent=RUNS[simRaid]?" Drain the final boss (one spec bar)":" Max defence reduction";l.title=RUNS[simRaid]?"Assume one spec bar of drains lands on the final boss (2 elder maul hits on Sol Heredit, 2 Tonalztics hits on Zuk); wave monsters aren't specced":"Assume Defence is drained as low as each boss allows, e.g. with elder maul and DWH specs"}
  if(simRaid==="Fortis Colosseum"){$("sim-ch").innerHTML=`<label class="ck" style="font-size:13px;flex:0 0 auto" title="Reinforcements arrive when a wave takes longer than 40 seconds"><input type="checkbox" id="sim-reinf"${S.runReinf?" checked":""}> Count reinforcements</label>`;return}
+ if(simRaid===TOB){$("sim-ch").innerHTML=`<div class="seg" role="group" aria-label="Raid mode" style="margin:0"><span class="sm" style="align-self:center;padding:0 6px 0 2px;font-size:12px">Mode</span>${tobBtns(tobMode()).replace(/<button /g,'<button style="padding:0 10px;min-height:30px;font-size:12px;flex:0 0 auto" ')}</div>`;return}
  $("sim-ch").innerHTML=ch.map(([a,b],i)=>{const pk=(S.raidPick||{})[a+"|"+b]||a;return `<div class="seg" role="group" aria-label="Room ${i+2}" style="margin:0"><span class="sm" style="align-self:center;padding:0 6px 0 2px;font-size:12px">Room ${i+2}</span>${[a,b].map(x=>`<button data-pair="${esc(a+"|"+b)}" data-v="${esc(x)}" aria-pressed="${pk===x}" style="padding:0 10px;min-height:30px;font-size:12px">${esc(x.replace(" the Jellied","").replace(" Elder"," trio"))}</button>`).join("")}</div>`}).join("")}
 function simOpen(raid){simRaid=raid;$("sim").classList.remove("hide");$("sim-title").textContent="Simulate "+(RUNS[raid]?"the "+raid+" (full run)":raid);simSrcPaint();simChPaint();simRun()}
 $("sim-maxdr").addEventListener("change",e=>{e.stopPropagation();S.simMaxDr=e.target.checked;save();simRun()});
 $("sim-ch").addEventListener("change",e=>{if(e.target.id!=="sim-reinf")return;e.stopPropagation();S.runReinf=e.target.checked;save();simRun()});
+$("sim-ch").addEventListener("click",e=>{const t=e.target.closest("button[data-tobm]");if(!t)return;S.tobMode=t.dataset.tobm;if(tobModeOf(S.monName))pickMon(tobSwap(S.monName,S.tobMode));save();simChPaint();simRun()});
 $("sim-ch").addEventListener("click",e=>{const b=e.target.closest("button[data-pair]");if(!b)return;S.raidPick=S.raidPick||{};S.raidPick[b.dataset.pair]=b.dataset.v;save();simChPaint();simRun()});
 $("sim-close").addEventListener("click",()=>{simTok++;$("sim").classList.add("hide")});
 $("sim").addEventListener("click",e=>{if(e.target.id==="sim"){simTok++;$("sim").classList.add("hide")}});
@@ -2171,7 +2188,7 @@ function simPaint(){
    const wt=W.map(w=>w.reduce((a,[b,n])=>{const c=done.find(x=>x.base===b);return a+(c?n*by.get(c.form):0)},0)),T=wt.reduce((a,b)=>a+b,0),fin=wt[wt.length-1];
    $("sim-st").textContent="Whole run, damage time only: "+fmtT(T)+" ("+fmtT(T-fin)+" for waves 1–"+(W.length-1)+", "+fmtT(fin)+" for the final wave). Best style per monster, no specs, walking, prayer flicks or downtime between waves. "+RUNS[simRaid].note+" "+(S.simMaxDr!==false?"Final boss drained as far as it allows. ":"")+"Uses your current levels, boosts, locked slots and Extras; slayer off.";
    const wv=$("sim-waves");wv.classList.remove("hide");wv.querySelector(".wv").innerHTML=wt.map((t,i)=>`<div title="${esc(W[i].map(([b,n])=>n+"× "+(RLAB[b]||b)).join(", "))}"><span>Wave ${i+1}</span> <b>${fmtT(t)}</b></div>`).join("");return}
-  $("sim-st").textContent="Total boss damage time for the whole raid: "+fmtT(t)+" (best style per boss, no specs or mechanics). "+(S.simMaxDr!==false?"Defence drained as far as each boss allows (immune bosses and 60% floors respected). ":"Uses your current defence reductions. ")+(simRaid==="Tombs of Amascut"?"Raid level "+num(S.toaLvl)+", party of "+(num(S.toaParty)||1)+", path level "+num(S.toaPath)+" (change them under Target with a ToA boss picked). ":"")+"Uses your current levels, boosts, locked slots and Extras; slayer off.";}
+  $("sim-st").textContent="Total boss damage time for the whole raid: "+fmtT(t)+" (best style per boss, no specs or mechanics). "+(S.simMaxDr!==false?"Defence drained as far as each boss allows (immune bosses and 60% floors respected). ":"Uses your current defence reductions. ")+(simRaid===TOB?tobMode()+" Mode, party of "+Math.min(5,Math.max(1,num(S.tobParty??5)||5))+". ":"")+(simRaid==="Tombs of Amascut"?"Raid level "+num(S.toaLvl)+", party of "+(num(S.toaParty)||1)+", path level "+num(S.toaPath)+" (change them under Target with a ToA boss picked). ":"")+"Uses your current levels, boosts, locked slots and Extras; slayer off.";}
 }
 $("sim-grid").addEventListener("click",e=>{const b=e.target.closest("button[data-load]");if(!b)return;const c=simRes[+b.dataset.load];if(!c||!c.res)return;
  const best=c.res.reduce((a,b)=>b.dps>a.dps?b:a);const dr=S.dr;Object.assign(S,structuredClone(best.S));S.dr=dr;simTok++;$("sim").classList.add("hide");paint();subPaint()});
@@ -2183,7 +2200,7 @@ async function simRun(){
  const maxDr=S.simMaxDr!==false;
  $("sim-waves").classList.add("hide");
  const runN=new Map();if(RUNS[raid])for(const w of runWaves(raid,!!S.runReinf))for(const [b,n] of w)runN.set(b,(runN.get(b)||0)+n);
- simRes=[];for(const b of RAIDS[raid].filter(x=>MG.has(x)&&!skip.has(x)&&!SIMSKIP.has(x)&&(!RUNS[raid]||runN.has(x)))){for(const f of (SIMF[b]||[defForm(b)])){const r=MONL.find(x=>x[0]===f);if(!r)continue;
+ simRes=[];for(const b of RAIDS[raid].filter(x=>MG.has(x)&&!skip.has(x)&&!SIMSKIP.has(x)&&(!RUNS[raid]||runN.has(x)))){for(const f of simForms(b)){const r=MONL.find(x=>x[0]===f);if(!r)continue;
   const fp=formLabel(f).split(", "),fl=fp.length>1&&/^Phase/.test(fp[0])&&!/^Phase/.test(fp[fp.length-1])?fp.join(" "):fp.pop(),lab=SIMF[b]?(mbase(f)===b?(fl==="Standard"?b:b+" · "+fl):f):b;simRes.push({name:SIMNAME[b]||(RUNS[raid]&&RLAB[b]?RLAB[b]+" · "+b:lab),form:f,base:b,boss:!!r[14],count:runN.get(b)||0,hp:Math.round(toaHp(f,num(r[2]))*(SIMHP[b]||1)*(SIMFHP[f]||1)),note:SIMNOTE[b]||""})}}
  for(const c of simRes){const m=/ Warden \((Active|Core|Damaged|Enraged)\)$/.exec(c.form);if(m)c.name="Wardens "+(m[1]==="Active"||m[1]==="Core"?"P2 · "+(m[1]==="Active"?"yellow bar":"core"):"P3 · "+m[1])}
  $("sim-st").textContent="Finding the best "+(useBank?"setups from your bank":"in-slot setups")+"…";simPaint();
@@ -2450,7 +2467,7 @@ window.CAB=(()=>{
    let n=defForm(b);
    if(raid){const L=(MG.get(b)||[]).map(r=>r[0]).filter(x=>!ALT.test(x));
     const want=CHALLENGE.test(ca)?CHALLENGE:ENTRY.test(ca)?ENTRY:null;
-    if(want){const m=L.find(x=>want.test(x));if(m)n=m}}
+    if(raid===TOB)n=raidForm(b,want===CHALLENGE?"Hard":want===ENTRY?"Entry":"Normal");else if(want){const m=L.find(x=>want.test(x));if(m)n=m}}
    if(n)out.push({label:b,name:n})}
   return out}
  const gearList=()=>Object.entries(S.gear||{}).filter(([,n])=>n).map(([slot,name])=>{const r=item(name);return {slot,name,icon:r?r[3]:-1}});
