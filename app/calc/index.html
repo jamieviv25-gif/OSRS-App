@@ -282,7 +282,6 @@ body.subon svg#dist{height:64px}
 <section class="c2" aria-label="Boosts and style">
 <h2>Boosts</h2>
 <div class="fld"><span class="lab">Potion <b id="pot-n"></b></span><div class="opts ic" id="pot" role="group" aria-label="Potion"></div></div>
-<div class="fld hide" id="pot2-f"><span class="lab">Strength potion <b id="pot2-n"></b></span><div class="opts ic" id="pot2" role="group" aria-label="Strength potion"></div></div>
 <div class="fld"><span class="lab">Prayer <b id="pray-n"></b></span><div class="opts ic" id="pray" role="group" aria-label="Prayer"></div></div>
 <h2 style="margin-top:12px">Style</h2>
 <div class="fld" data-for="melee"><span class="lab">Attack type</span><div class="opts" id="m-type" role="group" aria-label="Attack type"></div></div>
@@ -406,11 +405,19 @@ const PRAY={
  melee:[["None",1,1],["Clarity + Burst of Strength",1.05,1.05],["Improved Reflexes + Superhuman",1.10,1.10],["Incredible Reflexes + Ultimate",1.15,1.15],["Chivalry",1.15,1.18],["Piety",1.20,1.23],["Zeal",1.25,1.28]],
  ranged:[["None",1,1],["Sharp Eye",1.05,1.05],["Hawk Eye",1.10,1.10],["Eagle Eye",1.15,1.15],["Deadeye",1.18,1.18],["Rigour",1.20,1.23]],
  magic:[["None",1,0],["Mystic Will",1.05,0],["Mystic Lore",1.10,.01],["Mystic Might",1.15,.02],["Mystic Vigour",1.18,.03],["Augury",1.25,.04]]};
-/* button order; saved setups store a potion's place in POTS, so new ones go at the end of POTS and are only shown elsewhere */
-const POTO={melee:[0,1,2,5,3,4]};
+/* Potion buttons, the same on every tab: [name, picture, {style: place in POTS}]. Each style has its own boost, so a melee, a ranged and a magic
+   potion can be on together; overloads and salts boost all three. Saved setups store a potion's place in POTS, so new ones go at the end there. */
+const POTB=[["None","",{melee:0,ranged:0,magic:0},"no boosts"],["Attack + strength potion","Attack_potion4",{melee:1},"boosts melee"],["Super combat potion","Super_combat_potion4",{melee:2},"boosts melee"],["Divine super combat potion","sup/Divine_super_combat_potion(4)",{melee:5},"boosts melee"],
+ ["Ranging / divine ranging","Ranging_potion4",{ranged:1},"boosts Ranged"],["Magic potion","Magic_potion4",{magic:1},"boosts Magic"],["Imbued heart","Imbued_heart",{magic:2},"boosts Magic"],["Saturated heart","Saturated_heart",{magic:3},"boosts Magic"],
+ ["Overload (+)","Overload_plus4",{melee:3,ranged:2,magic:4},"boosts every style"],["Smelling salts","Smelling_salts_2",{melee:4,ranged:3,magic:5},"boosts every style"]];
+const potAll=b=>Object.keys(b[2]).length>1,potOn=b=>b===POTB[0]?!S.pot.melee&&!S.pot.ranged&&!S.pot.magic:Object.keys(b[2]).some(t=>S.pot[t]===b[2][t]);
+/* a second click takes a potion off; a single-style potion picked over an overload or salts ends those for the other styles too, which go back to their usual potion */
+function pickPot(i){const b=POTB[i];if(!b)return;
+ if(i&&potOn(b)){for(const t in b[2])if(S.pot[t]===b[2][t])S.pot[t]=0;return}
+ if(!potAll(b))for(const a of POTB.slice(1))if(potAll(a))for(const t in a[2])if(S.pot[t]===a[2][t])S.pot[t]=DEF.pot[t];
+ Object.assign(S.pot,b[2])}
 const STRRNG=/^(Eclipse atlatl|Hunter's spear)/;
 const IC=f=>f?"icons/"+f+".png":"";
-const POTI={melee:["","Attack_potion4","Super_combat_potion4","Overload_plus4","Smelling_salts_2","sup/Divine_super_combat_potion(4)"],ranged:["","Ranging_potion4","Overload_plus4","Smelling_salts_2"],magic:["","Magic_potion4","Imbued_heart","Saturated_heart","Overload_plus4","Smelling_salts_2"]};
 const PRAI={melee:["","Burst_of_Strength","Superhuman_Strength","Ultimate_Strength","Chivalry","Piety","Zeal"],ranged:["","Sharp_Eye","Hawk_Eye","Eagle_Eye","Deadeye","Rigour"],magic:["","Mystic_Will","Mystic_Lore","Mystic_Might","Mystic_Vigour","Augury"]};
 const CHO={
  "m-type":[["stab","Stab","White_dagger"],["slash","Slash","Rune_scimitar"],["crush","Crush","Rune_mace"]],
@@ -569,10 +576,10 @@ function paint(){
  const st=S.style;
  for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-pressed",b.dataset.s===st);
  for(const l of document.querySelectorAll("[data-for]"))l.classList.toggle("hide",!l.dataset.for.split(" ").includes(st));
- const pots=(id,t)=>{grp(id,(POTO[t]||POTS[t].map((_,i)=>i)).map(i=>[i,POTS[t][i][0],POTI[t][i]]),S.pot[t]);$(id+"-n").textContent=POTS[t][S.pot[t]][0]};
- pots("pot",st);
- /* these ranged weapons hit with Strength, so the melee potion sets their max hit */
- {const on=st==="ranged"&&STRRNG.test(S.gear.weapon||"");$("pot2-f").classList.toggle("hide",!on);if(on)pots("pot2","melee")}
+ grp("pot",POTB.map((b,i)=>[i,b[0],b[1]]),-1);
+ [...$("pot").children].forEach((e,i)=>{const b=POTB[i];e.setAttribute("aria-pressed",potOn(b));e.title=b[0]+": "+b[3]});
+ /* the one this style uses; Strength-based ranged weapons use the melee potion too */
+ {const nm=[POTS[st][S.pot[st]][0]];if(st==="ranged"&&STRRNG.test(S.gear.weapon||"")&&S.pot.melee)nm.push(POTS.melee[S.pot.melee][0]);$("pot-n").textContent=[...new Set(nm)].filter((x,i,a)=>x!=="None"||a.length<2).join(" + ")}
  grp("pray",PRAY[st].map((o,i)=>[i,o[0],PRAI[st][i]]),S.pray[st]);
  {const w0=item(S.gear.weapon),known=!S.gear.weapon||!!w0;/* items may still be loading on startup: don't "correct" settings against a weapon we can't see yet */if(known&&st==="melee")S["m-type"]=validType(w0,S["m-type"]);if(known&&st==="magic")S["g-spell"]=String(spellIdx());const ty=typesFor(w0);for(const k in CHO)grp(k,k==="m-type"?CHO[k].filter(o=>ty.includes(o[0])):CHO[k],S[k])}
  $("pray-n").textContent=PRAY[st][S.pray[st]][0];$("g-spell-n").textContent=SPELLS[num(S["g-spell"])][0];
@@ -1574,7 +1581,7 @@ $("clear-gear").addEventListener("click",()=>{S.gear={};paint()});
 document.querySelector("main").addEventListener("click",e=>{
  const b=e.target.closest(".ob");if(!b)return;
  const id=b.parentElement.id,v=b.dataset.v;
- if(id==="pot")S.pot[S.style]=+v;else if(id==="pot2")S.pot.melee=+v;else if(id==="pray")S.pray[S.style]=+v;else if(id==="buffs"){S.buffs=S.buffs||{};S.buffs[v]=!S.buffs[v]}else if(id==="bpd")S.bpDart=v;else S[id]=v;
+ if(id==="pot")pickPot(+v);else if(id==="pray")S.pray[S.style]=+v;else if(id==="buffs"){S.buffs=S.buffs||{};S.buffs[v]=!S.buffs[v]}else if(id==="bpd")S.bpDart=v;else S[id]=v;
  paint();
  const nb=$(id).querySelector(`[data-v="${v}"]`);if(nb)nb.focus();
 });
@@ -1585,7 +1592,6 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
 document.querySelector("main").addEventListener("input",e=>{
  const id=e.target.id;if(!id||id==="pin-name"||id==="mon-q")return;
  if(simple.includes(id))S[id]=e.target.value;
- if(id==="pot")S.pot[S.style]=+e.target.value;
  if(id==="pray")S.pray[S.style]=+e.target.value;
  if(id==="speed"){const w=item(S.gear.weapon),v=+e.target.value;if(w){S.spdOv=S.spdOv||{};if(v===w[14]||!(v>0))delete S.spdOv[w[0]];else S.spdOv[w[0]]=v}else S.speed[S.style]=v}
  if(id==="slay")S.slay=e.target.checked;
