@@ -1,0 +1,2 @@
+- Fixed the freeze when you pick Verzik with your bank loaded. Auto-picking your best gear is also faster on every boss.
+- The max hit is now your normal max, with the enchanted bolt effect's max beside it. DPS is the same as before.
